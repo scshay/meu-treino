@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Meus Treinos</title>
@@ -26,24 +29,29 @@
     /* Header Fixo */
     header {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border); padding: 12px 16px;
     }
-    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
     .workout-timer {
       display: flex; align-items: center; gap: 8px;
-      background: var(--card); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
     }
-    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1rem; color: var(--accent); }
     .btn {
-      border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
-      font-size: 0.85rem; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer;
+      font-size: 0.82rem; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       text-decoration: none;
     }
     .btn-primary { background: var(--primary); color: #052e16; }
     .btn-danger { background: var(--danger); color: white; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-sm { padding: 6px 9px; font-size: 0.78rem; }
+
+    /* Status Sync */
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
+    .sync-dot.ok { background: var(--primary); }
+    .sync-dot.loading { background: var(--warning); }
 
     /* Abas de Treino */
     .tabs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; }
@@ -70,24 +78,25 @@
       transition: 0.2s;
     }
     .ex-card.completed { background: var(--card-done); border-color: #065f46; }
-    .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .ex-title {
-      font-size: 1.05rem; font-weight: 700; color: var(--text); cursor: pointer;
-      display: flex; align-items: center; gap: 6px; text-align: left; background: none; border: none; padding: 0;
+      font-size: 1.02rem; font-weight: 700; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px; text-align: left; background: none; border: none; padding: 0;
     }
     .ex-title:hover { color: var(--accent); }
     .badge-fav {
       font-size: 0.68rem; background: rgba(16, 185, 129, 0.15); color: var(--primary);
       border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 6px; border-radius: 999px; font-weight: 600;
     }
-    .ex-meta { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+    .ex-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .ex-meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 
     /* Timer do Exercício */
     .ex-timer-row {
       display: flex; align-items: center; justify-content: space-between;
       margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
     }
-    .ex-clock { font-variant-numeric: tabular-nums; font-size: 0.9rem; color: var(--warning); font-weight: 600; }
+    .ex-clock { font-variant-numeric: tabular-nums; font-size: 0.88rem; color: var(--warning); font-weight: 600; }
 
     /* Bolinhas das Séries */
     .sets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -99,7 +108,7 @@
 
     /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100;
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
@@ -107,12 +116,19 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; padding: 18px;
     }
-    .modal h3 { margin-bottom: 12px; font-size: 1.1rem; }
+    .modal h3 { margin-bottom: 12px; font-size: 1.08rem; }
+
+    /* Área de Vídeo Sempre Visível */
     .video-box {
-      width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px;
-      overflow: hidden; margin-bottom: 10px; display: flex; align-items: center; justify-content: center;
+      width: 100%; min-height: 210px; aspect-ratio: 16/9; background: #090d16;
+      border: 1px dashed var(--border); border-radius: 10px;
+      overflow: hidden; margin-bottom: 12px; display: flex; align-items: center; justify-content: center;
     }
-    .video-box iframe, .video-box img { width: 100%; height: 100%; border: 0; object-fit: contain; }
+    .video-box iframe, .video-box img { width: 100%; height: 100%; min-height: 210px; border: 0; object-fit: contain; display: block; }
+    .video-placeholder {
+      padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
     .field input {
@@ -121,14 +137,19 @@
     }
     .pin-box {
       background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px; margin-top: 10px;
+      padding: 12px; margin-top: 8px;
     }
-    .pin-row { display: flex; gap: 6px; margin-top: 6px; }
+    .pin-row { display: flex; gap: 6px; margin-top: 8px; }
     .pin-row input {
-      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      flex: 1; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--card); color: var(--text); font-size: 0.85rem;
     }
     .toolbar { display: flex; gap: 8px; justify-content: space-between; margin-top: 8px; }
+    .history-item {
+      padding: 10px 12px; background: #0f172a; border-radius: 8px; border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .version-tag { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -139,7 +160,10 @@
       <span>⏱ <span id="total-clock">00:00:00</span></span>
       <button class="btn btn-sm btn-primary" id="btn-start-workout" onclick="toggleWorkout()">Iniciar</button>
     </div>
-    <div style="display:flex; gap:6px;">
+    <div style="display:flex; gap:5px;">
+      <button class="btn btn-sm btn-outline" onclick="openSyncModal()" title="Sincronizar PC e Celular">
+        <span class="sync-dot" id="sync-dot"></span> Nuvem
+      </button>
       <button class="btn btn-sm btn-outline" onclick="openHistory()">Histórico</button>
       <button class="btn btn-sm btn-danger" onclick="finishWorkout()">Terminar</button>
     </div>
@@ -152,9 +176,10 @@
 <div class="container" style="padding-top:0;">
   <button class="btn btn-outline" style="width:100%;" onclick="openEditModal()">+ Adicionar Exercício neste Treino</button>
   <div class="toolbar">
-    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Backup</button>
-    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Arquivo</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Arquivo</button>
   </div>
+  <div class="version-tag">Versão 2.1 • Sincronização & Histórico Editável</div>
 </div>
 
 <!-- Barra de Descanso -->
@@ -169,7 +194,7 @@
   </div>
 </div>
 
-<!-- Modal Demonstração Inteligente -->
+<!-- Modal Demonstração -->
 <div class="modal-backdrop" id="demo-modal">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
@@ -179,20 +204,17 @@
 
     <div class="video-box" id="demo-media"></div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-      <span id="demo-status" style="font-size:0.8rem; color:var(--muted);"></span>
-      <a id="btn-yt-search" href="#" target="_blank" class="btn btn-sm btn-outline">Pesquisar mais no YouTube ↗</a>
-    </div>
-
-    <!-- Fixar vídeo preferido após pesquisar -->
     <div class="pin-box">
-      <label style="font-size:0.78rem; color:var(--muted); display:block;">
-        Quer salvar um vídeo específico como padrão para este exercício? Cole o link abaixo:
+      <label style="font-size:0.8rem; color:var(--text); font-weight:600; display:block;">
+        Vídeo / GIF de Demonstração
       </label>
+      <p style="font-size:0.76rem; color:var(--muted); margin-top:2px;">
+        Pesquise um vídeo curto, copie o link (YouTube, Shorts ou GIF) e cole abaixo para deixar fixo:
+      </p>
       <div class="pin-row">
-        <input type="url" id="quick-media-input" placeholder="Cole o link do YouTube ou GIF..." />
+        <input type="url" id="quick-media-input" placeholder="https://youtube.com/... ou link .gif" />
         <button class="btn btn-sm btn-primary" onclick="pinPreferredMedia()">Salvar</button>
-        <button class="btn btn-sm btn-outline" id="btn-clear-media" onclick="clearPreferredMedia()" title="Voltar para busca automática">Auto</button>
+        <button class="btn btn-sm btn-outline" id="btn-clear-media" onclick="clearPreferredMedia()">Remover</button>
       </div>
     </div>
   </div>
@@ -222,8 +244,8 @@
       </div>
     </div>
     <div class="field">
-      <label>Vídeo Preferido (opcional — se vazio, busca automático pelo nome)</label>
-      <input type="url" id="edit-media" placeholder="Deixe vazio para busca automática" />
+      <label>Link do Vídeo / GIF (opcional)</label>
+      <input type="url" id="edit-media" placeholder="https://youtube.com/... ou .gif" />
     </div>
     <div style="display:flex; gap:8px; margin-top:14px;">
       <button class="btn btn-danger" id="btn-delete-ex" onclick="deleteExercise()">Excluir</button>
@@ -237,11 +259,35 @@
 <!-- Modal Histórico -->
 <div class="modal-backdrop" id="history-modal">
   <div class="modal">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px;">
       <h3 style="margin:0;">Histórico de Treinos</h3>
-      <button class="btn btn-sm btn-outline" onclick="closeModal('history-modal')">Fechar</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-danger" id="btn-clear-all-history" onclick="clearAllHistory()">Limpar tudo</button>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('history-modal')">Fechar</button>
+      </div>
     </div>
     <div id="history-list" style="display:flex; flex-direction:column; gap:8px; font-size:0.85rem;"></div>
+  </div>
+</div>
+
+<!-- Modal Sincronização Nuvem (Google Apps Script) -->
+<div class="modal-backdrop" id="sync-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">Sincronizar PC e Celular</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('sync-modal')">Fechar</button>
+    </div>
+    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px; line-height:1.4;">
+      Cole a URL do seu <strong>Google Apps Script</strong> abaixo no PC e no Celular. Sempre que você salvar um vídeo, editar um treino ou clicar em <em>Terminar</em>, os dados atualizam automaticamente nos dois aparelhos.
+    </p>
+    <div class="field">
+      <label>URL do Web App (Google Apps Script)</label>
+      <input type="url" id="sync-url-input" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="saveSyncUrl()">Salvar e Sincronizar</button>
+      <button class="btn btn-outline" onclick="pullFromCloud(true)">Puxar Agora</button>
+    </div>
   </div>
 </div>
 
@@ -281,6 +327,7 @@
 
   let workouts = JSON.parse(localStorage.getItem("my_workouts_v1")) || DEFAULT_DATA;
   let history = JSON.parse(localStorage.getItem("my_workout_history_v1")) || [];
+  let syncUrl = localStorage.getItem("my_workout_sync_url") || "";
   let currentTab = Object.keys(workouts)[0];
   let activeDemoIndex = null;
 
@@ -290,10 +337,71 @@
   let restRemaining = 0;
   let restInterval = null;
 
-  async function requestWakeLock() {
+  function setSyncStatus(state) {
+    const dot = document.getElementById("sync-dot");
+    dot.className = "sync-dot" + (state ? " " + state : "");
+  }
+
+  async function pushToCloud() {
+    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+    localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+    if (!syncUrl) return;
+    setSyncStatus("loading");
     try {
-      if ("wakeLock" in navigator) await navigator.wakeLock.request("screen");
-    } catch (e) {}
+      await fetch(syncUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ workouts, history, updatedAt: Date.now() })
+      });
+      setSyncStatus("ok");
+    } catch (e) {
+      setSyncStatus("");
+    }
+  }
+
+  async function pullFromCloud(showAlert = false) {
+    if (!syncUrl) return;
+    setSyncStatus("loading");
+    try {
+      const res = await fetch(syncUrl);
+      const data = await res.json();
+      if (data && data.workouts) {
+        workouts = data.workouts;
+        history = data.history || [];
+        localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+        localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+        if (!workouts[currentTab]) currentTab = Object.keys(workouts)[0];
+        render();
+        setSyncStatus("ok");
+        if (showAlert) alert("Sincronizado com sucesso!");
+      }
+    } catch (e) {
+      setSyncStatus("");
+      if (showAlert) alert("Não foi possível ler da nuvem. Verifique a URL.");
+    }
+  }
+
+  function openSyncModal() {
+    document.getElementById("sync-url-input").value = syncUrl;
+    document.getElementById("sync-modal").classList.add("open");
+  }
+
+  async function saveSyncUrl() {
+    syncUrl = document.getElementById("sync-url-input").value.trim();
+    localStorage.setItem("my_workout_sync_url", syncUrl);
+    closeModal("sync-modal");
+    if (syncUrl) {
+      await pullFromCloud(false);
+      await pushToCloud();
+      alert("Nuvem conectada! PC e Celular agora sincronizam automaticamente.");
+    } else {
+      setSyncStatus("");
+    }
+  }
+
+  async function requestWakeLock() {
+    try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
   }
 
   function formatTime(sec, showHours = false) {
@@ -326,22 +434,24 @@
     if (workoutRunning) requestWakeLock();
   }
 
-  function finishWorkout() {
-    if (workoutSeconds === 0) return alert("Inicie o treino antes de finalizar.");
-    if (!confirm("Finalizar o treino atual e salvar no histórico?")) return;
-
+  async function finishWorkout() {
     const completedCount = Object.entries(sessionState).filter(([k, v]) => {
       if (!k.startsWith(currentTab + "-")) return false;
       return v.doneSets.some(Boolean);
     }).length;
 
+    if (workoutSeconds === 0 && completedCount === 0) {
+      return alert("Inicie o treino ou marque algum exercício antes de finalizar.");
+    }
+    if (!confirm("Finalizar o treino atual e salvar no histórico?")) return;
+
     history.unshift({
+      id: Date.now(),
       date: new Date().toLocaleString("pt-BR"),
       workout: currentTab,
-      duration: formatTime(workoutSeconds, true),
+      duration: workoutSeconds > 0 ? formatTime(workoutSeconds, true) : "Não cronometrado",
       exercisesDone: completedCount
     });
-    localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
 
     workoutRunning = false;
     workoutSeconds = 0;
@@ -352,6 +462,7 @@
     btn.textContent = "Iniciar";
     btn.className = "btn btn-sm btn-primary";
     render();
+    await pushToCloud();
     alert("Treino concluído e salvo no histórico!");
   }
 
@@ -388,6 +499,15 @@
     if (st.doneSets.every(Boolean)) {
       st.running = false;
     }
+    render();
+  }
+
+  function markExerciseDone(exIdx) {
+    const ex = workouts[currentTab][exIdx];
+    const st = ensureExerciseState(exIdx, ex.sets);
+    const alreadyDone = st.doneSets.every(Boolean);
+    st.doneSets = Array(ex.sets).fill(!alreadyDone);
+    if (!alreadyDone) st.running = false;
     render();
   }
 
@@ -432,51 +552,55 @@
     document.getElementById("rest-bar").classList.remove("active");
   }
 
-  // Player Inteligente: usa vídeo salvo OU busca automática pelo nome do exercício
   function getEmbedHtml(url, name) {
+    const ytQuery = encodeURIComponent(`execução exercício ${name}`);
+    const gifQuery = encodeURIComponent(`${name} exercicio gif`);
+
     if (!url) {
-      const searchTerm = encodeURIComponent(`execução exercício ${name} academia`);
-      return `<iframe src="https://www.youtube.com/embed?listType=search&list=${searchTerm}" allowfullscreen></iframe>`;
+      return `
+        <div class="video-placeholder">
+          <div style="font-size:2rem;">🎬</div>
+          <div style="font-size:0.88rem; color:var(--text); font-weight:600;">Nenhum vídeo fixado para "${name}"</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <a href="https://www.youtube.com/results?search_query=${ytQuery}" target="_blank" class="btn btn-sm btn-primary">Buscar no YouTube ↗</a>
+            <a href="https://www.google.com/search?tbm=isch&tbs=itp:animated&q=${gifQuery}" target="_blank" class="btn btn-sm btn-outline">Buscar GIF ↗</a>
+          </div>
+        </div>
+      `;
     }
-    const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+
+    const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
     if (ytMatch) {
-      return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&loop=1&playlist=${ytMatch[1]}" allowfullscreen></iframe>`;
+      return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     }
-    return `<img src="${url}" alt="${name}" />`;
+    return `<img src="${url}" alt="${name}" onerror="this.parentElement.innerHTML='<div class=video-placeholder><p style=color:var(--danger)>Não foi possível carregar essa imagem/GIF. Tente outro link.</p></div>'" />`;
   }
 
   function openDemo(idx) {
     activeDemoIndex = idx;
     const ex = workouts[currentTab][idx];
-    const query = encodeURIComponent(`execução ${ex.name} exercício`);
-
     document.getElementById("demo-title").textContent = ex.name;
     document.getElementById("demo-media").innerHTML = getEmbedHtml(ex.media, ex.name);
-    document.getElementById("btn-yt-search").href = `https://www.youtube.com/results?search_query=${query}`;
     document.getElementById("quick-media-input").value = ex.media || "";
     document.getElementById("btn-clear-media").style.display = ex.media ? "inline-flex" : "none";
-    document.getElementById("demo-status").textContent = ex.media
-      ? "★ Exibindo seu vídeo preferido"
-      : "Busca automática pelo nome";
-
     document.getElementById("demo-modal").classList.add("open");
   }
 
-  function pinPreferredMedia() {
+  async function pinPreferredMedia() {
     if (activeDemoIndex === null) return;
     const url = document.getElementById("quick-media-input").value.trim();
     workouts[currentTab][activeDemoIndex].media = url;
-    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
     openDemo(activeDemoIndex);
     render();
+    await pushToCloud();
   }
 
-  function clearPreferredMedia() {
+  async function clearPreferredMedia() {
     if (activeDemoIndex === null) return;
     workouts[currentTab][activeDemoIndex].media = "";
-    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
     openDemo(activeDemoIndex);
     render();
+    await pushToCloud();
   }
 
   function openEditModal(idx = null) {
@@ -502,7 +626,7 @@
     document.getElementById("edit-modal").classList.add("open");
   }
 
-  function saveExercise() {
+  async function saveExercise() {
     const idx = document.getElementById("edit-index").value;
     const item = {
       name: document.getElementById("edit-name").value.trim() || "Exercício",
@@ -517,18 +641,18 @@
       workouts[currentTab][parseInt(idx)] = item;
       delete sessionState[getSessionKey(idx)];
     }
-    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
     closeModal("edit-modal");
     render();
+    await pushToCloud();
   }
 
-  function deleteExercise() {
+  async function deleteExercise() {
     const idx = parseInt(document.getElementById("edit-index").value);
     if (!confirm("Remover este exercício?")) return;
     workouts[currentTab].splice(idx, 1);
-    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
     closeModal("edit-modal");
     render();
+    await pushToCloud();
   }
 
   function closeModal(id) {
@@ -538,13 +662,33 @@
 
   function openHistory() {
     const box = document.getElementById("history-list");
+    document.getElementById("btn-clear-all-history").style.display = history.length ? "inline-flex" : "none";
+
     box.innerHTML = history.length
-      ? history.map(h => `<div style="padding:10px; background:#0f172a; border-radius:8px; border:1px solid var(--border);">
-          <strong>${h.workout}</strong> — ${h.date}<br/>
-          <span style="color:var(--muted);">Duração: ${h.duration} • Exercícios feitos: ${h.exercisesDone}</span>
+      ? history.map((h, i) => `
+        <div class="history-item">
+          <div style="flex:1;">
+            <strong>${h.workout}</strong> — ${h.date}<br/>
+            <span style="color:var(--muted);">Duração: ${h.duration} • Exercícios feitos: ${h.exercisesDone}</span>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deleteHistoryItem(${i})">Apagar</button>
         </div>`).join("")
       : `<p style="color:var(--muted);">Nenhum treino finalizado ainda.</p>`;
     document.getElementById("history-modal").classList.add("open");
+  }
+
+  async function deleteHistoryItem(index) {
+    if (!confirm("Apagar este registro do histórico?")) return;
+    history.splice(index, 1);
+    openHistory();
+    await pushToCloud();
+  }
+
+  async function clearAllHistory() {
+    if (!confirm("Apagar TODO o histórico de treinos?")) return;
+    history = [];
+    openHistory();
+    await pushToCloud();
   }
 
   function exportBackup() {
@@ -561,14 +705,13 @@
     input.accept = ".json";
     input.onchange = e => {
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = async ev => {
         try {
           const data = JSON.parse(ev.target.result);
           if (data.workouts) workouts = data.workouts;
           if (data.history) history = data.history;
-          localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
-          localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
           render();
+          await pushToCloud();
           alert("Backup restaurado!");
         } catch { alert("Arquivo inválido."); }
       };
@@ -593,11 +736,16 @@
           <div class="ex-header">
             <div>
               <button class="ex-title" onclick="openDemo(${idx})">
-                ▶ ${ex.name} ${ex.media ? '<span class="badge-fav">★ Vídeo salvo</span>' : ''}
+                ▶ ${ex.name} ${ex.media ? '<span class="badge-fav">★ Vídeo</span>' : ''}
               </button>
               <div class="ex-meta">${ex.sets} séries × ${ex.reps} reps • Descanso: ${ex.rest}s</div>
             </div>
-            <button class="btn btn-sm btn-outline" onclick="openEditModal(${idx})">Editar</button>
+            <div class="ex-actions">
+              <button class="btn btn-sm ${allDone ? 'btn-primary' : 'btn-outline'}" onclick="markExerciseDone(${idx})">
+                ${allDone ? '✓ Feito' : 'Concluir'}
+              </button>
+              <button class="btn btn-sm btn-outline" onclick="openEditModal(${idx})">Editar</button>
+            </div>
           </div>
 
           <div class="sets-row">
@@ -620,6 +768,7 @@
   }
 
   render();
+  if (syncUrl) pullFromCloud(false);
 </script>
 </body>
 </html>
