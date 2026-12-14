@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Meus Treinos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-done: #132a24;
+      --primary: #10b981;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 110px; -webkit-tap-highlight-color: transparent; }
+
+    /* Header Fixo */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 12px 16px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .workout-timer {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    }
+    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+      font-size: 0.85rem; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #052e16; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Abas de Treino */
+    .tabs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; }
+    .tab {
+      flex: 1; padding: 10px; border-radius: 8px; background: var(--card); color: var(--muted);
+      border: 1px solid var(--border); font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .tab.active { background: var(--primary); color: #052e16; border-color: var(--primary); }
+
+    /* Barra de Descanso Flutuante */
+    #rest-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: #1e1b4b; border-top: 2px solid var(--accent);
+      padding: 14px 16px; display: none; justify-content: space-between; align-items: center;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+    }
+    #rest-bar.active { display: flex; }
+    .rest-time { font-size: 1.5rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+    /* Lista de Exercícios */
+    .container { padding: 16px; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .ex-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      transition: 0.2s;
+    }
+    .ex-card.completed { background: var(--card-done); border-color: #065f46; }
+    .ex-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .ex-title {
+      font-size: 1.05rem; font-weight: 700; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; gap: 6px; text-align: left; background: none; border: none; padding: 0;
+    }
+    .ex-title:hover { color: var(--accent); }
+    .badge-fav {
+      font-size: 0.68rem; background: rgba(16, 185, 129, 0.15); color: var(--primary);
+      border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 6px; border-radius: 999px; font-weight: 600;
+    }
+    .ex-meta { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+    /* Timer do Exercício */
+    .ex-timer-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .ex-clock { font-variant-numeric: tabular-nums; font-size: 0.9rem; color: var(--warning); font-weight: 600; }
+
+    /* Bolinhas das Séries */
+    .sets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .set-btn {
+      width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .set-btn.done { background: var(--primary); color: #052e16; border-color: var(--primary); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; padding: 18px;
+    }
+    .modal h3 { margin-bottom: 12px; font-size: 1.1rem; }
+    .video-box {
+      width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px;
+      overflow: hidden; margin-bottom: 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .video-box iframe, .video-box img { width: 100%; height: 100%; border: 0; object-fit: contain; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.9rem;
+    }
+    .pin-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; margin-top: 10px;
+    }
+    .pin-row { display: flex; gap: 6px; margin-top: 6px; }
+    .pin-row input {
+      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 0.85rem;
+    }
+    .toolbar { display: flex; gap: 8px; justify-content: space-between; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="workout-timer">
+      <span>⏱ <span id="total-clock">00:00:00</span></span>
+      <button class="btn btn-sm btn-primary" id="btn-start-workout" onclick="toggleWorkout()">Iniciar</button>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-sm btn-outline" onclick="openHistory()">Histórico</button>
+      <button class="btn btn-sm btn-danger" onclick="finishWorkout()">Terminar</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<main class="container" id="exercise-list"></main>
+
+<div class="container" style="padding-top:0;">
+  <button class="btn btn-outline" style="width:100%;" onclick="openEditModal()">+ Adicionar Exercício neste Treino</button>
+  <div class="toolbar">
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Backup</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup</button>
+  </div>
+</div>
+
+<!-- Barra de Descanso -->
+<div id="rest-bar">
+  <div>
+    <div style="font-size:0.75rem; color:var(--muted);">DESCANSO</div>
+    <div class="rest-time" id="rest-clock">01:00</div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn btn-sm btn-outline" onclick="adjustRest(15)">+15s</button>
+    <button class="btn btn-sm btn-primary" onclick="stopRest()">Pular</button>
+  </div>
+</div>
+
+<!-- Modal Demonstração Inteligente -->
+<div class="modal-backdrop" id="demo-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+      <h3 id="demo-title" style="margin:0;">Exercício</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('demo-modal')">Fechar</button>
+    </div>
+
+    <div class="video-box" id="demo-media"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+      <span id="demo-status" style="font-size:0.8rem; color:var(--muted);"></span>
+      <a id="btn-yt-search" href="#" target="_blank" class="btn btn-sm btn-outline">Pesquisar mais no YouTube ↗</a>
+    </div>
+
+    <!-- Fixar vídeo preferido após pesquisar -->
+    <div class="pin-box">
+      <label style="font-size:0.78rem; color:var(--muted); display:block;">
+        Quer salvar um vídeo específico como padrão para este exercício? Cole o link abaixo:
+      </label>
+      <div class="pin-row">
+        <input type="url" id="quick-media-input" placeholder="Cole o link do YouTube ou GIF..." />
+        <button class="btn btn-sm btn-primary" onclick="pinPreferredMedia()">Salvar</button>
+        <button class="btn btn-sm btn-outline" id="btn-clear-media" onclick="clearPreferredMedia()" title="Voltar para busca automática">Auto</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edição / Cadastro -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <h3 id="edit-modal-title">Editar Exercício</h3>
+    <input type="hidden" id="edit-index" />
+    <div class="field">
+      <label>Nome do Exercício</label>
+      <input type="text" id="edit-name" placeholder="Ex: Agachamento Pêndulo" />
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>Séries</label>
+        <input type="number" id="edit-sets" min="1" max="10" />
+      </div>
+      <div class="field">
+        <label>Repetições</label>
+        <input type="text" id="edit-reps" placeholder="12" />
+      </div>
+      <div class="field">
+        <label>Descanso (s)</label>
+        <input type="number" id="edit-rest" step="5" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Vídeo Preferido (opcional — se vazio, busca automático pelo nome)</label>
+      <input type="url" id="edit-media" placeholder="Deixe vazio para busca automática" />
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-danger" id="btn-delete-ex" onclick="deleteExercise()">Excluir</button>
+      <div style="flex:1;"></div>
+      <button class="btn btn-outline" onclick="closeModal('edit-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveExercise()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Histórico -->
+<div class="modal-backdrop" id="history-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0;">Histórico de Treinos</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('history-modal')">Fechar</button>
+    </div>
+    <div id="history-list" style="display:flex; flex-direction:column; gap:8px; font-size:0.85rem;"></div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_DATA = {
+    "Treino A": [
+      { name: "Agachamento Pêndulo", sets: 3, reps: "12", rest: 60, media: "" },
+      { name: "Leg Press Articulado", sets: 4, reps: "12", rest: 60, media: "" },
+      { name: "Banco Extensor", sets: 4, reps: "12", rest: 60, media: "" },
+      { name: "Mesa Flexora", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Abdução no CrossOver", sets: 3, reps: "10", rest: 60, media: "" },
+      { name: "Banco Adutor", sets: 3, reps: "10", rest: 60, media: "" },
+      { name: "Panturrilha Vertical", sets: 4, reps: "15", rest: 60, media: "" }
+    ],
+    "Treino B": [
+      { name: "Supino Inclinado com Barra", sets: 4, reps: "12", rest: 60, media: "" },
+      { name: "Pull Over com Halteres", sets: 3, reps: "15", rest: 50, media: "" },
+      { name: "Elevação Frontal com Barra", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Remada Alta com Barra", sets: 4, reps: "10", rest: 60, media: "" },
+      { name: "Rosca Alternada", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Rosca Direta", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Rosca Scott Unilateral", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Abdominal Supra Curto", sets: 3, reps: "12", rest: 60, media: "" }
+    ],
+    "Treino C": [
+      { name: "Puxador com Triângulo", sets: 4, reps: "10", rest: 60, media: "" },
+      { name: "Pull Down", sets: 3, reps: "12", rest: 60, media: "" },
+      { name: "Remada Unilateral", sets: 3, reps: "15", rest: 60, media: "" },
+      { name: "Elevação Lateral", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Desenvolvimento Articulado", sets: 4, reps: "10", rest: 50, media: "" },
+      { name: "Tríceps Pulley", sets: 4, reps: "12", rest: 60, media: "" },
+      { name: "Tríceps Kickback", sets: 4, reps: "10", rest: 60, media: "" },
+      { name: "Tríceps Francês", sets: 4, reps: "12", rest: 50, media: "" },
+      { name: "Abdominal Prancha", sets: 4, reps: "12", rest: 60, media: "" }
+    ]
+  };
+
+  let workouts = JSON.parse(localStorage.getItem("my_workouts_v1")) || DEFAULT_DATA;
+  let history = JSON.parse(localStorage.getItem("my_workout_history_v1")) || [];
+  let currentTab = Object.keys(workouts)[0];
+  let activeDemoIndex = null;
+
+  let workoutRunning = false;
+  let workoutSeconds = 0;
+  let sessionState = {};
+  let restRemaining = 0;
+  let restInterval = null;
+
+  async function requestWakeLock() {
+    try {
+      if ("wakeLock" in navigator) await navigator.wakeLock.request("screen");
+    } catch (e) {}
+  }
+
+  function formatTime(sec, showHours = false) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const pad = n => String(n).padStart(2, "0");
+    return showHours ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+
+  setInterval(() => {
+    if (workoutRunning) {
+      workoutSeconds++;
+      document.getElementById("total-clock").textContent = formatTime(workoutSeconds, true);
+    }
+    Object.keys(sessionState).forEach(key => {
+      if (sessionState[key].running) {
+        sessionState[key].seconds++;
+        const el = document.getElementById(`ex-clock-${key}`);
+        if (el) el.textContent = formatTime(sessionState[key].seconds);
+      }
+    });
+  }, 1000);
+
+  function toggleWorkout() {
+    workoutRunning = !workoutRunning;
+    const btn = document.getElementById("btn-start-workout");
+    btn.textContent = workoutRunning ? "Pausar" : "Retomar";
+    btn.className = workoutRunning ? "btn btn-sm btn-outline" : "btn btn-sm btn-primary";
+    if (workoutRunning) requestWakeLock();
+  }
+
+  function finishWorkout() {
+    if (workoutSeconds === 0) return alert("Inicie o treino antes de finalizar.");
+    if (!confirm("Finalizar o treino atual e salvar no histórico?")) return;
+
+    const completedCount = Object.entries(sessionState).filter(([k, v]) => {
+      if (!k.startsWith(currentTab + "-")) return false;
+      return v.doneSets.some(Boolean);
+    }).length;
+
+    history.unshift({
+      date: new Date().toLocaleString("pt-BR"),
+      workout: currentTab,
+      duration: formatTime(workoutSeconds, true),
+      exercisesDone: completedCount
+    });
+    localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+
+    workoutRunning = false;
+    workoutSeconds = 0;
+    sessionState = {};
+    stopRest();
+    document.getElementById("total-clock").textContent = "00:00:00";
+    const btn = document.getElementById("btn-start-workout");
+    btn.textContent = "Iniciar";
+    btn.className = "btn btn-sm btn-primary";
+    render();
+    alert("Treino concluído e salvo no histórico!");
+  }
+
+  function getSessionKey(idx) { return `${currentTab}-${idx}`; }
+
+  function ensureExerciseState(idx, setsCount) {
+    const key = getSessionKey(idx);
+    if (!sessionState[key]) {
+      sessionState[key] = { doneSets: Array(setsCount).fill(false), seconds: 0, running: false };
+    }
+    return sessionState[key];
+  }
+
+  function toggleExerciseTimer(idx) {
+    if (!workoutRunning) toggleWorkout();
+    const st = ensureExerciseState(idx, workouts[currentTab][idx].sets);
+    const willRun = !st.running;
+    Object.values(sessionState).forEach(s => s.running = false);
+    st.running = willRun;
+    render();
+  }
+
+  function toggleSet(exIdx, setIdx) {
+    if (!workoutRunning) toggleWorkout();
+    const ex = workouts[currentTab][exIdx];
+    const st = ensureExerciseState(exIdx, ex.sets);
+    st.doneSets[setIdx] = !st.doneSets[setIdx];
+
+    if (st.doneSets[setIdx]) {
+      Object.values(sessionState).forEach(s => s.running = false);
+      st.running = true;
+      startRest(ex.rest);
+    }
+    if (st.doneSets.every(Boolean)) {
+      st.running = false;
+    }
+    render();
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    } catch (e) {}
+  }
+
+  function startRest(seconds) {
+    clearInterval(restInterval);
+    restRemaining = seconds;
+    const bar = document.getElementById("rest-bar");
+    bar.classList.add("active");
+    document.getElementById("rest-clock").textContent = formatTime(restRemaining);
+
+    restInterval = setInterval(() => {
+      restRemaining--;
+      if (restRemaining <= 0) {
+        stopRest();
+        playBeep();
+      } else {
+        document.getElementById("rest-clock").textContent = formatTime(restRemaining);
+      }
+    }, 1000);
+  }
+
+  function adjustRest(delta) {
+    restRemaining = Math.max(5, restRemaining + delta);
+    document.getElementById("rest-clock").textContent = formatTime(restRemaining);
+  }
+
+  function stopRest() {
+    clearInterval(restInterval);
+    document.getElementById("rest-bar").classList.remove("active");
+  }
+
+  // Player Inteligente: usa vídeo salvo OU busca automática pelo nome do exercício
+  function getEmbedHtml(url, name) {
+    if (!url) {
+      const searchTerm = encodeURIComponent(`execução exercício ${name} academia`);
+      return `<iframe src="https://www.youtube.com/embed?listType=search&list=${searchTerm}" allowfullscreen></iframe>`;
+    }
+    const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+    if (ytMatch) {
+      return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&loop=1&playlist=${ytMatch[1]}" allowfullscreen></iframe>`;
+    }
+    return `<img src="${url}" alt="${name}" />`;
+  }
+
+  function openDemo(idx) {
+    activeDemoIndex = idx;
+    const ex = workouts[currentTab][idx];
+    const query = encodeURIComponent(`execução ${ex.name} exercício`);
+
+    document.getElementById("demo-title").textContent = ex.name;
+    document.getElementById("demo-media").innerHTML = getEmbedHtml(ex.media, ex.name);
+    document.getElementById("btn-yt-search").href = `https://www.youtube.com/results?search_query=${query}`;
+    document.getElementById("quick-media-input").value = ex.media || "";
+    document.getElementById("btn-clear-media").style.display = ex.media ? "inline-flex" : "none";
+    document.getElementById("demo-status").textContent = ex.media
+      ? "★ Exibindo seu vídeo preferido"
+      : "Busca automática pelo nome";
+
+    document.getElementById("demo-modal").classList.add("open");
+  }
+
+  function pinPreferredMedia() {
+    if (activeDemoIndex === null) return;
+    const url = document.getElementById("quick-media-input").value.trim();
+    workouts[currentTab][activeDemoIndex].media = url;
+    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+    openDemo(activeDemoIndex);
+    render();
+  }
+
+  function clearPreferredMedia() {
+    if (activeDemoIndex === null) return;
+    workouts[currentTab][activeDemoIndex].media = "";
+    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+    openDemo(activeDemoIndex);
+    render();
+  }
+
+  function openEditModal(idx = null) {
+    const isNew = idx === null;
+    document.getElementById("edit-modal-title").textContent = isNew ? `Novo Exercício (${currentTab})` : "Editar Exercício";
+    document.getElementById("edit-index").value = isNew ? "" : idx;
+    document.getElementById("btn-delete-ex").style.display = isNew ? "none" : "inline-flex";
+
+    if (isNew) {
+      document.getElementById("edit-name").value = "";
+      document.getElementById("edit-sets").value = 3;
+      document.getElementById("edit-reps").value = "12";
+      document.getElementById("edit-rest").value = 60;
+      document.getElementById("edit-media").value = "";
+    } else {
+      const ex = workouts[currentTab][idx];
+      document.getElementById("edit-name").value = ex.name;
+      document.getElementById("edit-sets").value = ex.sets;
+      document.getElementById("edit-reps").value = ex.reps;
+      document.getElementById("edit-rest").value = ex.rest;
+      document.getElementById("edit-media").value = ex.media || "";
+    }
+    document.getElementById("edit-modal").classList.add("open");
+  }
+
+  function saveExercise() {
+    const idx = document.getElementById("edit-index").value;
+    const item = {
+      name: document.getElementById("edit-name").value.trim() || "Exercício",
+      sets: parseInt(document.getElementById("edit-sets").value) || 3,
+      reps: document.getElementById("edit-reps").value.trim() || "12",
+      rest: parseInt(document.getElementById("edit-rest").value) || 60,
+      media: document.getElementById("edit-media").value.trim()
+    };
+    if (idx === "") {
+      workouts[currentTab].push(item);
+    } else {
+      workouts[currentTab][parseInt(idx)] = item;
+      delete sessionState[getSessionKey(idx)];
+    }
+    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+    closeModal("edit-modal");
+    render();
+  }
+
+  function deleteExercise() {
+    const idx = parseInt(document.getElementById("edit-index").value);
+    if (!confirm("Remover este exercício?")) return;
+    workouts[currentTab].splice(idx, 1);
+    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+    closeModal("edit-modal");
+    render();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+    if (id === "demo-modal") document.getElementById("demo-media").innerHTML = "";
+  }
+
+  function openHistory() {
+    const box = document.getElementById("history-list");
+    box.innerHTML = history.length
+      ? history.map(h => `<div style="padding:10px; background:#0f172a; border-radius:8px; border:1px solid var(--border);">
+          <strong>${h.workout}</strong> — ${h.date}<br/>
+          <span style="color:var(--muted);">Duração: ${h.duration} • Exercícios feitos: ${h.exercisesDone}</span>
+        </div>`).join("")
+      : `<p style="color:var(--muted);">Nenhum treino finalizado ainda.</p>`;
+    document.getElementById("history-modal").classList.add("open");
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify({ workouts, history })], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "backup-treinos.json";
+    a.click();
+  }
+
+  function importBackup() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json";
+    input.onchange = e => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.workouts) workouts = data.workouts;
+          if (data.history) history = data.history;
+          localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+          localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+          render();
+          alert("Backup restaurado!");
+        } catch { alert("Arquivo inválido."); }
+      };
+      reader.readAsText(e.target.files[0]);
+    };
+    input.click();
+  }
+
+  function render() {
+    document.getElementById("tabs").innerHTML = Object.keys(workouts).map(tab => `
+      <button class="tab ${tab === currentTab ? "active" : ""}" onclick="currentTab='${tab}'; render();">${tab}</button>
+    `).join("");
+
+    const list = workouts[currentTab] || [];
+    document.getElementById("exercise-list").innerHTML = list.map((ex, idx) => {
+      const key = getSessionKey(idx);
+      const st = ensureExerciseState(idx, ex.sets);
+      const allDone = st.doneSets.every(Boolean);
+
+      return `
+        <div class="ex-card ${allDone ? "completed" : ""}">
+          <div class="ex-header">
+            <div>
+              <button class="ex-title" onclick="openDemo(${idx})">
+                ▶ ${ex.name} ${ex.media ? '<span class="badge-fav">★ Vídeo salvo</span>' : ''}
+              </button>
+              <div class="ex-meta">${ex.sets} séries × ${ex.reps} reps • Descanso: ${ex.rest}s</div>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="openEditModal(${idx})">Editar</button>
+          </div>
+
+          <div class="sets-row">
+            ${st.doneSets.map((done, sIdx) => `
+              <button class="set-btn ${done ? "done" : ""}" onclick="toggleSet(${idx}, ${sIdx})">
+                ${done ? "✓" : sIdx + 1}
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="ex-timer-row">
+            <span class="ex-clock">Duração: <span id="ex-clock-${key}">${formatTime(st.seconds)}</span></span>
+            <button class="btn btn-sm btn-outline" onclick="toggleExerciseTimer(${idx})">
+              ${st.running ? "Pausar exercício" : "Contar exercício"}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  render();
+</script>
+</body>
+</html>
