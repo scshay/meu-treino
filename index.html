@@ -9,10 +9,10 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Meus Treinos & Evolução</title>
+  <title>Treinos & Estudos SP-Águas</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "3.2";
+    const APP_VERSION = "4.0";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -43,10 +43,23 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 110px; -webkit-tap-highlight-color: transparent; }
 
+    /* Seletor Global de Módulo (Treinos vs Estudos) */
+    .mode-switcher {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #090d16; padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .mode-btn {
+      padding: 8px; border: none; border-radius: 7px; font-weight: 800; font-size: 0.85rem;
+      cursor: pointer; background: transparent; color: var(--muted); transition: 0.15s;
+    }
+    .mode-btn.active-gym { background: var(--primary); color: #052e16; }
+    .mode-btn.active-study { background: var(--accent); color: #082f49; }
+
     /* Header Fixo */
     header {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.97); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border); padding: 10px 14px;
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -54,7 +67,7 @@
       display: flex; align-items: center; gap: 8px;
       background: var(--card); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
     }
-    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.98rem; color: var(--accent); }
+    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.96rem; color: var(--accent); }
     .btn {
       border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer;
       font-size: 0.82rem; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -71,7 +84,7 @@
     .sync-dot.ok { background: var(--primary); }
     .sync-dot.loading { background: var(--warning); }
 
-    /* Barra Rápida "Tá Pago" da Semana */
+    /* Barra Rápida Semanal */
     .week-strip {
       margin-top: 10px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -83,19 +96,26 @@
       background: #0f172a; border: 1px solid var(--border); color: var(--muted);
     }
     .day-pill.done { background: var(--primary); color: #052e16; border-color: var(--primary); }
-    .day-pill.today { border-color: var(--accent); }
+    .day-pill.study-done { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .day-pill.rest-day { opacity: 0.45; border-style: dashed; }
+    .day-pill.today { outline: 2px solid var(--warning); }
     .ta-pago-badge {
-      font-size: 0.75rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
       background: rgba(16, 185, 129, 0.16); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.45);
     }
+    .study-badge {
+      font-size: 0.74rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.45);
+    }
 
-    /* Abas de Treino */
-    .tabs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+    /* Abas Internas */
+    .tabs { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
     .tab {
-      flex: 1; padding: 9px; border-radius: 8px; background: var(--card); color: var(--muted);
-      border: 1px solid var(--border); font-weight: 700; cursor: pointer; text-align: center; font-size: 0.88rem;
+      flex: 1; padding: 9px 8px; border-radius: 8px; background: var(--card); color: var(--muted);
+      border: 1px solid var(--border); font-weight: 700; cursor: pointer; text-align: center; font-size: 0.82rem; white-space: nowrap;
     }
     .tab.active { background: var(--primary); color: #052e16; border-color: var(--primary); }
+    .tab.active-study { background: var(--accent); color: #082f49; border-color: var(--accent); }
 
     /* Barra de Descanso Flutuante */
     #rest-bar {
@@ -107,8 +127,8 @@
     #rest-bar.active { display: flex; }
     .rest-time { font-size: 1.5rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-    /* Lista de Exercícios */
-    .container { padding: 14px; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    /* Containers & Cards */
+    .container { padding: 14px; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .ex-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
       transition: 0.2s;
@@ -124,8 +144,12 @@
       font-size: 0.68rem; background: rgba(16, 185, 129, 0.15); color: var(--primary);
       border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 6px; border-radius: 999px; font-weight: 600;
     }
+    .badge-block {
+      font-size: 0.68rem; background: rgba(56, 189, 248, 0.15); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 7px; border-radius: 999px; font-weight: 700;
+    }
     .ex-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .ex-meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+    .ex-meta { font-size: 0.84rem; color: var(--muted); margin-top: 5px; line-height: 1.45; }
 
     /* Carga + Séries */
     .sets-load-row {
@@ -155,6 +179,19 @@
     }
     .ex-clock { font-variant-numeric: tabular-nums; font-size: 0.88rem; color: var(--warning); font-weight: 600; }
 
+    /* Estudos UI */
+    .study-block-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px;
+    }
+    .study-block-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .status-select {
+      padding: 6px 9px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text); cursor: pointer;
+    }
+    .status-Concluído, .status-Resolvida { border-color: var(--primary); color: var(--primary); }
+    .status-Em\ andamento, .status-Baixada { border-color: var(--accent); color: var(--accent); }
+    .status-Revisão { border-color: var(--warning); color: var(--warning); }
+
     /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 100;
@@ -163,12 +200,12 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      width: 100%; max-width: 520px; max-height: 94vh; overflow-y: auto; padding: 16px;
+      width: 100%; max-width: 540px; max-height: 94vh; overflow-y: auto; padding: 16px;
     }
     .modal.modal-lg { max-width: 820px; }
     .modal h3 { margin-bottom: 12px; font-size: 1.08rem; }
 
-    /* Help Accordion / Cards */
+    /* Help Cards */
     .help-card {
       background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; margin-bottom: 10px;
@@ -227,7 +264,7 @@
 
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select {
+    .field input, .field select, .field textarea {
       width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
       background: #0f172a; color: var(--text); font-size: 0.88rem;
     }
@@ -244,10 +281,10 @@
     }
     .version-footer {
       display: flex; align-items: center; justify-content: center; gap: 10px;
-      margin-top: 10px; font-size: 0.75rem; color: var(--muted);
+      margin-top: 14px; font-size: 0.75rem; color: var(--muted);
     }
     .hint-box {
-      margin-top: 12px; padding: 10px; border-radius: 8px; background: rgba(56, 189, 248, 0.08);
+      margin-top: 10px; padding: 10px; border-radius: 8px; background: rgba(56, 189, 248, 0.08);
       border: 1px solid rgba(56, 189, 248, 0.25); font-size: 0.78rem; color: var(--muted); line-height: 1.45;
     }
   </style>
@@ -255,43 +292,84 @@
 <body>
 
 <header>
-  <div class="header-top">
-    <div class="workout-timer">
-      <span>⏱ <span id="total-clock">00:00:00</span></span>
-      <button class="btn btn-sm btn-primary" id="btn-start-workout" onclick="toggleWorkout()">Iniciar</button>
-    </div>
-    <div style="display:flex; gap:5px; flex-wrap:wrap;">
-      <button class="btn btn-sm btn-accent" onclick="openEvolutionModal('calendar')">📊 Evolução</button>
-      <button class="btn btn-sm btn-outline" onclick="openSyncModal()">
-        <span class="sync-dot" id="sync-dot"></span> Nuvem
-      </button>
-      <button class="btn btn-sm btn-outline" onclick="openHistory()">Histórico</button>
-      <button class="btn btn-sm btn-outline" onclick="openHelpModal()" title="Guia rápido de uso">? Ajuda</button>
-      <button class="btn btn-sm btn-danger" onclick="finishWorkout()">Terminar</button>
-    </div>
+  <!-- Seletor Principal: Treinos ou Estudos -->
+  <div class="mode-switcher">
+    <button class="mode-btn active-gym" id="mode-btn-gym" onclick="switchAppMode('gym')">🏋️ Treinos</button>
+    <button class="mode-btn" id="mode-btn-study" onclick="switchAppMode('study')">📚 Estudos SP-Águas</button>
   </div>
 
-  <!-- Barra Semanal "Tá Pago" -->
-  <div class="week-strip" id="week-strip"></div>
+  <!-- BARRA DO MODO TREINOS -->
+  <div id="header-gym">
+    <div class="header-top">
+      <div class="workout-timer">
+        <span>⏱ <span id="total-clock">00:00:00</span></span>
+        <button class="btn btn-sm btn-primary" id="btn-start-workout" onclick="toggleWorkout()">Iniciar</button>
+      </div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-accent" onclick="openEvolutionModal('calendar')">📊 Evolução</button>
+        <button class="btn btn-sm btn-outline" onclick="openSyncModal()">
+          <span class="sync-dot" id="sync-dot-gym"></span> Nuvem
+        </button>
+        <button class="btn btn-sm btn-outline" onclick="openHistory()">Histórico</button>
+        <button class="btn btn-sm btn-outline" onclick="openHelpModal()">? Ajuda</button>
+        <button class="btn btn-sm btn-danger" onclick="finishWorkout()">Terminar</button>
+      </div>
+    </div>
+    <div class="week-strip" id="week-strip"></div>
+    <div class="tabs" id="tabs"></div>
+  </div>
 
-  <div class="tabs" id="tabs"></div>
+  <!-- BARRA DO MODO ESTUDOS SP-ÁGUAS -->
+  <div id="header-study" style="display:none;">
+    <div class="header-top">
+      <div class="workout-timer">
+        <span>📖 <span id="study-clock">00:00:00</span></span>
+        <button class="btn btn-sm btn-accent" id="btn-start-study" onclick="toggleStudyTimer()">Estudar</button>
+      </div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="openLogStudyModal()">✓ Registrar Sessão</button>
+        <button class="btn btn-sm btn-outline" onclick="openSyncModal()">
+          <span class="sync-dot" id="sync-dot-study"></span> Nuvem
+        </button>
+        <button class="btn btn-sm btn-outline" onclick="openHelpModal()">? Ajuda</button>
+      </div>
+    </div>
+    <div class="week-strip" id="study-week-strip"></div>
+    <div class="tabs" id="study-tabs">
+      <button class="tab active-study" id="st-tab-ciclo" onclick="switchStudyTab('ciclo')">📅 Ciclo Semanal</button>
+      <button class="tab" id="st-tab-edital" onclick="switchStudyTab('edital')">✅ Edital & DataCamp</button>
+      <button class="tab" id="st-tab-provas" onclick="switchStudyTab('provas')">📄 Provas FGV</button>
+      <button class="tab" id="st-tab-stats" onclick="switchStudyTab('stats')">📈 Desempenho</button>
+    </div>
+  </div>
 </header>
 
-<main class="container" id="exercise-list"></main>
+<!-- CONTEÚDO PRINCIPAL: MODO TREINOS -->
+<div id="view-gym">
+  <main class="container" id="exercise-list"></main>
+  <div class="container" style="padding-top:0;">
+    <button class="btn btn-outline" style="width:100%;" onclick="openEditModal()">+ Adicionar Exercício neste Treino</button>
+  </div>
+</div>
 
+<!-- CONTEÚDO PRINCIPAL: MODO ESTUDOS -->
+<div id="view-study" style="display:none;">
+  <main class="container" id="study-content"></main>
+</div>
+
+<!-- RODAPÉ COM BACKUP E VERSÃO -->
 <div class="container" style="padding-top:0;">
-  <button class="btn btn-outline" style="width:100%;" onclick="openEditModal()">+ Adicionar Exercício neste Treino</button>
   <div class="toolbar">
-    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Backup</button>
-    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Backup Geral</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup Geral</button>
   </div>
   <div class="version-footer">
-    <span>Versão 3.2 • Ficha Única + Evolução + Ajuda</span>
+    <span>Versão 4.0 • Treinos & Concurso SP-Águas</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
 
-<!-- Barra de Descanso -->
+<!-- Barra de Descanso (Treinos) -->
 <div id="rest-bar">
   <div>
     <div style="font-size:0.75rem; color:var(--muted);">DESCANSO</div>
@@ -300,6 +378,120 @@
   <div style="display:flex; gap:8px;">
     <button class="btn btn-sm btn-outline" onclick="adjustRest(15)">+15s</button>
     <button class="btn btn-sm btn-primary" onclick="stopRest()">Pular</button>
+  </div>
+</div>
+
+<!-- Modal Registrar Sessão de Estudo -->
+<div class="modal-backdrop" id="study-log-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">Registrar Sessão de Estudo</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('study-log-modal')">Fechar</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="slog-date" />
+      </div>
+      <div class="field">
+        <label>Minutos Líquidos Estudados</label>
+        <input type="number" id="slog-minutes" min="1" placeholder="Ex: 50" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Eixo / Disciplina</label>
+      <select id="slog-disciplina"></select>
+    </div>
+    <div class="field">
+      <label>Bloco / Turno</label>
+      <select id="slog-bloco">
+        <option value="Turno 1: Almoço (Questões FGV)">Turno 1: Almoço (Questões FGV)</option>
+        <option value="Turno 2A: Teoria / DataCamp">Turno 2A: Teoria / DataCamp</option>
+        <option value="Turno 2B: Prática / Código / Discursiva">Turno 2B: Prática / Código / Discursiva</option>
+        <option value="Simulado Cronometrado FGV">Simulado Cronometrado FGV</option>
+      </select>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>Questões Resolvidas (opcional)</label>
+        <input type="number" id="slog-qtotal" min="0" placeholder="0" />
+      </div>
+      <div class="field">
+        <label>Acertos (opcional)</label>
+        <input type="number" id="slog-qacertos" min="0" placeholder="0" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Anotação Rápida (opcional)</label>
+      <input type="text" id="slog-obs" placeholder="Ex: Cap. 1 e 2 Intermediate SQL + 15q Dataprev" />
+    </div>
+    <button class="btn btn-accent" style="width:100%; margin-top:6px;" onclick="saveStudySession()">Salvar Horas Líquidas</button>
+  </div>
+</div>
+
+<!-- Modal Editar Tópico do Edital / Novo Tópico -->
+<div class="modal-backdrop" id="edital-edit-modal">
+  <div class="modal">
+    <h3 id="edital-modal-title">Tópico do Edital</h3>
+    <input type="hidden" id="edital-edit-idx" />
+    <div class="field">
+      <label>Bloco da Prova</label>
+      <select id="edital-bloco">
+        <option value="Conhecimentos Gerais (20q)">Conhecimentos Gerais (20q)</option>
+        <option value="Conhecimentos Específicos (50q)">Conhecimentos Específicos (50q)</option>
+        <option value="Prova Discursiva (Tarde)">Prova Discursiva (Tarde)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Eixo / Disciplina</label>
+      <input type="text" id="edital-disciplina" placeholder="Ex: Engenharia de Dados e SQL" />
+    </div>
+    <div class="field">
+      <label>Tópicos Prioritários</label>
+      <textarea id="edital-topicos" rows="2"></textarea>
+    </div>
+    <div class="field">
+      <label>Curso / Referência DataCamp ou Estudo</label>
+      <input type="text" id="edital-ref" />
+    </div>
+    <div class="field">
+      <label>Meta Prática</label>
+      <input type="text" id="edital-meta" />
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-danger" id="btn-del-edital" onclick="deleteEditalItem()">Excluir</button>
+      <div style="flex:1;"></div>
+      <button class="btn btn-outline" onclick="closeModal('edital-edit-modal')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveEditalItem()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nova Prova / Referência FGV -->
+<div class="modal-backdrop" id="prova-modal">
+  <div class="modal">
+    <h3>Adicionar Prova / Referência</h3>
+    <div class="field">
+      <label>Concurso / Órgão</label>
+      <input type="text" id="prova-concurso" placeholder="Ex: Petrobras / BNDES / FGV" />
+    </div>
+    <div class="field">
+      <label>Cargo / Área</label>
+      <input type="text" id="prova-cargo" placeholder="Ex: Ciência de Dados" />
+    </div>
+    <div class="field">
+      <label>Descrição / O que baixar</label>
+      <input type="text" id="prova-desc" placeholder="Ex: Prova Objetiva + Gabarito" />
+    </div>
+    <div class="field">
+      <label>Link Direto (URL)</label>
+      <input type="url" id="prova-url" placeholder="https://conhecimento.fgv.br/..." />
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <div style="flex:1;"></div>
+      <button class="btn btn-outline" onclick="closeModal('prova-modal')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveProvaItem()">Salvar</button>
+    </div>
   </div>
 </div>
 
@@ -312,48 +504,45 @@
     </div>
 
     <div class="help-card">
+      <h4>🔀 Dois Modos no Mesmo Link (Planilhas Separadas)</h4>
+      <ul>
+        <li>Use o seletor no topo para alternar entre <strong>🏋️ Treinos</strong> e <strong>📚 Estudos SP-Águas</strong>.</li>
+        <li>Cada modo sincroniza com sua própria planilha do Google Sheets (configure as duas URLs em <strong>☁️ Nuvem</strong>).</li>
+      </ul>
+    </div>
+
+    <div class="help-card">
       <h4>☁️ Nuvem: "Salvar e Sincronizar" vs "Puxar da Planilha"</h4>
       <ul>
-        <li><strong>Salvar e Sincronizar:</strong> Use na <em>primeira vez</em> que abrir o app em um aparelho (PC ou celular) ou ao trocar o link do Apps Script. Ele grava a URL no aparelho, baixa os dados da planilha e envia eventuais ajustes locais.</li>
-        <li><strong>Puxar da Planilha:</strong> Faz apenas leitura (<strong>Planilha → Aparelho</strong>). Use quando já configurou o link antes e quer atualizar o celular com o que você alterou no PC ou direto no Google Sheets.</li>
-        <li><strong>Sincronização automática:</strong> Sempre que você salva um vídeo, edita um exercício, conclui um treino (<em>Terminar</em>) ou registra peso/Wegovy, o app envia automaticamente para a planilha.</li>
+        <li><strong>Salvar e Sincronizar:</strong> Use na <em>1ª vez</em> neste aparelho ou ao colar uma URL nova. Grava o link no navegador e sincroniza os dados.</li>
+        <li><strong>Puxar da Planilha:</strong> Faz apenas leitura (<strong>Planilha → Aparelho</strong>). Use para atualizar o celular com o que você alterou no PC ou direto no Google Sheets.</li>
       </ul>
     </div>
 
     <div class="help-card">
-      <h4>⏱️ Cronômetros, Séries e Descanso</h4>
+      <h4>📚 Modo Estudos SP-Águas</h4>
       <ul>
-        <li><strong>Tempo total do treino:</strong> Começa ao clicar em <em>Iniciar</em> (ou ao marcar a primeira série) e só encerra no botão <em>Terminar</em>.</li>
-        <li><strong>Tempo por exercício:</strong> Cada aparelho tem seu próprio cronômetro. Ao iniciar um exercício, o anterior pausa automaticamente para não somar tempos duplicados.</li>
-        <li><strong>Descanso automático:</strong> Ao tocar no quadrado de uma série (1, 2, 3...), o cronômetro regressivo de descanso dispara sozinho com aviso sonoro/vibração ao zerar.</li>
-        <li><strong>Botão "Concluir":</strong> Marca todas as séries de uma vez como feitas sem disparar o descanso (útil se você fez o exercício sem acompanhar pelo app).</li>
+        <li><strong>Cronômetro de Horas Líquidas:</strong> Aperte <em>Estudar</em> para contar o tempo líquido. Ao clicar em <em>Registrar Sessão</em>, os minutos cronometrados já vêm preenchidos automaticamente e você pode anotar também o total de questões FGV e acertos.</li>
+        <li><strong>Ciclo Semanal:</strong> Destaca automaticamente o dia de hoje (com folgas programadas na Quarta e Domingo) e soma suas horas na semana contra a meta de <strong>17,5h</strong>.</li>
+        <li><strong>Edital & Provas FGV:</strong> Altere o status de cada tópico do edital ou prova FGV em 1 toque — tudo salva automaticamente na planilha <em>Estudos_SP_Aguas</em>.</li>
       </ul>
     </div>
 
     <div class="help-card">
-      <h4>🎬 Vídeos de Demonstração</h4>
+      <h4>🏋️ Modo Treinos & Evolução</h4>
       <ul>
-        <li>Toque no <strong>nome do exercício</strong> para abrir o vídeo. Se ainda não houver link salvo, use os botões de busca rápida e cole a URL (YouTube, Shorts ou GIF).</li>
-        <li>Depois que um vídeo já está salvo, o modal abre direto o player em tamanho grande. Para trocar ou apagar o link, clique em <strong>Editar</strong> no card do exercício.</li>
-      </ul>
-    </div>
-
-    <div class="help-card">
-      <h4>📊 Evolução, "Tá Pago" e Wegovy</h4>
-      <ul>
-        <li><strong>Carga (kg):</strong> Preencha o peso no card antes de clicar em <em>Terminar</em>. O app memoriza a última carga usada e monta o gráfico de progressão na aba <em>Cargas</em>.</li>
-        <li><strong>Tá Pago & Meta Semanal:</strong> Defina quantos dias por semana quer treinar. O calendário mensal marca os dias treinados (A/B/C) e permite lançar treinos retroativos.</li>
-        <li><strong>Peso, IMC & Wegovy:</strong> Cadastre sua altura uma vez para o cálculo automático do IMC. Ao marcar <em>Apliquei Wegovy</em>, o gráfico destaca o dia com um ponto roxo e calcula a próxima dose (+7 dias).</li>
+        <li><strong>Séries & Descanso:</strong> Marcar uma série inicia o cronômetro do exercício e dispara o descanso regressivo automático. O botão <em>Concluir</em> marca todas as séries sem disparar descanso.</li>
+        <li><strong>Carga (kg) & Evolução:</strong> Preencha a carga no card antes de clicar em <em>Terminar</em> para alimentar o gráfico de progressão, o calendário <em>Tá Pago</em> e o acompanhamento de Peso, IMC e Wegovy.</li>
       </ul>
     </div>
   </div>
 </div>
 
-<!-- Modal Evolução Completo -->
+<!-- Modal Evolução Treinos -->
 <div class="modal-backdrop" id="evo-modal">
   <div class="modal modal-lg">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 style="margin:0;">Minha Evolução</h3>
+      <h3 style="margin:0;">Minha Evolução (Treinos)</h3>
       <button class="btn btn-sm btn-outline" onclick="closeModal('evo-modal')">Fechar</button>
     </div>
 
@@ -363,7 +552,6 @@
       <button class="sub-tab" id="stab-body" onclick="switchEvoTab('body')">⚖️ Peso, IMC & Wegovy</button>
     </div>
 
-    <!-- SUB-ABA 1: CALENDÁRIO "TÁ PAGO" & META SEMANAL -->
     <div id="evo-panel-calendar">
       <div class="box-panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -371,16 +559,14 @@
             <strong style="font-size:0.9rem;">Meta de Treinos por Semana</strong>
             <div style="font-size:0.76rem; color:var(--muted);">Defina quantos dias quer treinar na semana</div>
           </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <select id="weekly-goal-select" onchange="updateWeeklyGoal()" style="padding:6px 10px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-weight:700;">
-              <option value="2">2x / semana</option>
-              <option value="3">3x / semana</option>
-              <option value="4">4x / semana</option>
-              <option value="5">5x / semana</option>
-              <option value="6">6x / semana</option>
-              <option value="7">7x / semana</option>
-            </select>
-          </div>
+          <select id="weekly-goal-select" onchange="updateWeeklyGoal()" style="padding:6px 10px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-weight:700;">
+            <option value="2">2x / semana</option>
+            <option value="3">3x / semana</option>
+            <option value="4">4x / semana</option>
+            <option value="5">5x / semana</option>
+            <option value="6">6x / semana</option>
+            <option value="7">7x / semana</option>
+          </select>
         </div>
         <div id="weekly-status-detail" style="margin-top:10px;"></div>
       </div>
@@ -400,7 +586,7 @@
       </div>
 
       <div class="box-panel">
-        <strong style="font-size:0.86rem; display:block; margin-bottom:8px;">+ Registrar Treino Retroativo (Dia Anterior)</strong>
+        <strong style="font-size:0.86rem; display:block; margin-bottom:8px;">+ Registrar Treino Retroativo</strong>
         <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
           <div class="field" style="margin:0;">
             <label>Data</label>
@@ -415,19 +601,15 @@
       </div>
     </div>
 
-    <!-- SUB-ABA 2: EVOLUÇÃO DE CARGAS -->
     <div id="evo-panel-loads" style="display:none;">
       <div class="field">
-        <label>Selecione o Exercício para ver a evolução de carga (kg):</label>
+        <label>Selecione o Exercício:</label>
         <select id="load-exercise-select" onchange="renderLoadChart()"></select>
       </div>
-      <div class="chart-wrap">
-        <canvas id="loadChart"></canvas>
-      </div>
+      <div class="chart-wrap"><canvas id="loadChart"></canvas></div>
       <div id="load-history-list" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
 
-    <!-- SUB-ABA 3: PESO, IMC & WEGOVY -->
     <div id="evo-panel-body" style="display:none;">
       <div class="box-panel">
         <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
@@ -454,7 +636,7 @@
             <input type="date" id="body-date" />
           </div>
           <div class="field">
-            <label>Peso (kg) — opcional se só Wegovy</label>
+            <label>Peso (kg)</label>
             <input type="number" id="body-weight" step="0.1" placeholder="Ex: 74.5" />
           </div>
         </div>
@@ -476,40 +658,30 @@
             </select>
           </div>
           <div class="field" style="margin:0;">
-            <label>Observação (local, sintoma...)</label>
+            <label>Observação</label>
             <input type="text" id="body-notes" placeholder="Ex: Abdômen, sem enjoo" />
           </div>
         </div>
         <button class="btn btn-primary" style="width:100%;" onclick="addBodyLog()">Salvar Registro</button>
       </div>
 
-      <div class="chart-wrap">
-        <canvas id="bodyChart"></canvas>
-      </div>
-
+      <div class="chart-wrap"><canvas id="bodyChart"></canvas></div>
       <div id="body-logs-list" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
 </div>
 
-<!-- Modal Demonstração -->
+<!-- Modal Demonstração Vídeo -->
 <div class="modal-backdrop" id="demo-modal">
   <div class="modal modal-lg">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
       <h3 id="demo-title" style="margin:0;">Exercício</h3>
       <button class="btn btn-sm btn-outline" onclick="closeModal('demo-modal')">Fechar</button>
     </div>
-
     <div class="video-box" id="demo-media"></div>
     <div id="demo-external-link" style="text-align:right;"></div>
-
     <div class="box-panel" id="demo-add-box" style="display:none; margin-top:8px; margin-bottom:0;">
-      <label style="font-size:0.8rem; color:var(--text); font-weight:600; display:block;">
-        Adicionar Vídeo / GIF de Demonstração
-      </label>
-      <p style="font-size:0.76rem; color:var(--muted); margin-top:2px;">
-        Pesquise um vídeo curto acima, copie o link (YouTube, Shorts ou GIF) e cole aqui para salvar:
-      </p>
+      <label style="font-size:0.8rem; color:var(--text); font-weight:600; display:block;">Adicionar Vídeo / GIF</label>
       <div class="pin-row">
         <input type="url" id="quick-media-input" placeholder="https://youtube.com/... ou link .gif" />
         <button class="btn btn-sm btn-primary" onclick="pinPreferredMedia()">Salvar</button>
@@ -518,32 +690,23 @@
   </div>
 </div>
 
-<!-- Modal Edição / Cadastro -->
+<!-- Modal Edição Exercício -->
 <div class="modal-backdrop" id="edit-modal">
   <div class="modal">
     <h3 id="edit-modal-title">Editar Exercício</h3>
     <input type="hidden" id="edit-index" />
     <div class="field">
       <label>Nome do Exercício</label>
-      <input type="text" id="edit-name" placeholder="Ex: Agachamento Pêndulo" />
+      <input type="text" id="edit-name" />
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-      <div class="field">
-        <label>Séries</label>
-        <input type="number" id="edit-sets" min="1" max="10" />
-      </div>
-      <div class="field">
-        <label>Repetições</label>
-        <input type="text" id="edit-reps" placeholder="12" />
-      </div>
-      <div class="field">
-        <label>Descanso (s)</label>
-        <input type="number" id="edit-rest" step="5" />
-      </div>
+      <div class="field"><label>Séries</label><input type="number" id="edit-sets" min="1" max="10" /></div>
+      <div class="field"><label>Repetições</label><input type="text" id="edit-reps" /></div>
+      <div class="field"><label>Descanso (s)</label><input type="number" id="edit-rest" step="5" /></div>
     </div>
     <div class="field">
-      <label>Link do Vídeo / GIF (deixe vazio para remover)</label>
-      <input type="url" id="edit-media" placeholder="https://youtube.com/... ou .gif" />
+      <label>Link do Vídeo / GIF</label>
+      <input type="url" id="edit-media" />
     </div>
     <div style="display:flex; gap:8px; margin-top:14px;">
       <button class="btn btn-danger" id="btn-delete-ex" onclick="deleteExercise()">Excluir</button>
@@ -554,7 +717,7 @@
   </div>
 </div>
 
-<!-- Modal Histórico -->
+<!-- Modal Histórico Treinos -->
 <div class="modal-backdrop" id="history-modal">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px;">
@@ -568,33 +731,45 @@
   </div>
 </div>
 
-<!-- Modal Sincronização Nuvem -->
+<!-- Modal Sincronização Dupla (Treinos + Estudos) -->
 <div class="modal-backdrop" id="sync-modal">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 style="margin:0;">Sincronizar com Google Sheets</h3>
+      <h3 style="margin:0;">Sincronização Google Sheets</h3>
       <button class="btn btn-sm btn-outline" onclick="closeModal('sync-modal')">Fechar</button>
     </div>
-    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px; line-height:1.4;">
-      Cole a URL do <strong>Google Apps Script</strong> da sua planilha <em>Treinos</em> para sincronizar abas, cargas, histórico, peso e Wegovy automaticamente.
-    </p>
-    <div class="field">
-      <label>URL do Web App (Google Apps Script)</label>
-      <input type="url" id="sync-url-input" placeholder="https://script.google.com/macros/s/.../exec" />
+
+    <div class="box-panel">
+      <strong style="font-size:0.86rem; color:var(--primary); display:block; margin-bottom:6px;">🏋️ Planilha 1: Treinos</strong>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="url" id="sync-url-gym" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-primary" style="flex:1;" onclick="saveSyncUrl('gym')">Salvar e Sincronizar</button>
+        <button class="btn btn-sm btn-outline" onclick="pullGymFromCloud(true)">Puxar da Planilha</button>
+      </div>
     </div>
-    <div style="display:flex; gap:8px; margin-top:12px;">
-      <button class="btn btn-primary" style="flex:1;" onclick="saveSyncUrl()">Salvar e Sincronizar</button>
-      <button class="btn btn-outline" onclick="pullFromCloud(true)">Puxar da Planilha</button>
+
+    <div class="box-panel" style="margin-bottom:8px;">
+      <strong style="font-size:0.86rem; color:var(--accent); display:block; margin-bottom:6px;">📚 Planilha 2: Estudos_SP_Aguas</strong>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="url" id="sync-url-study" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-accent" style="flex:1;" onclick="saveSyncUrl('study')">Salvar e Sincronizar</button>
+        <button class="btn btn-sm btn-outline" onclick="pullStudyFromCloud(true)">Puxar da Planilha</button>
+      </div>
     </div>
+
     <div class="hint-box">
-      <strong>Qual usar?</strong><br/>
       • <strong>Salvar e Sincronizar:</strong> use na 1ª vez neste aparelho ou ao colar uma URL nova.<br/>
-      • <strong>Puxar da Planilha:</strong> apenas baixa os dados atualizados da planilha para este aparelho.
+      • <strong>Puxar da Planilha:</strong> apenas baixa os dados mais recentes da planilha para este aparelho.
     </div>
   </div>
 </div>
 
 <script>
+  // ==================== DADOS PADRÃO TREINOS ====================
   const DEFAULT_DATA = {
     "Treino A": [
       { name: "Agachamento Pêndulo", sets: 3, reps: "12", rest: 60, media: "", lastLoad: "" },
@@ -628,24 +803,77 @@
     ]
   };
 
+  // ==================== DADOS PADRÃO ESTUDOS SP-ÁGUAS ====================
+  const DEFAULT_CICLO = [
+    { dia: "Dia 1 (Segunda)", diaNum: 1, statusDia: "Estudo", turnoAlmoco: "Questões FGV (Dataprev/TCE-PA): Banco de Dados e SQL", turnoPrincipal: "Engenharia de Dados e SQL (SGBD, Modelagem ER, SELECT, JOIN, GROUP BY, subqueries)", dataCamp: "Introduction to SQL + Intermediate SQL", metaHoras: 3.5 },
+    { dia: "Dia 2 (Terça)", diaNum: 2, statusDia: "Estudo", turnoAlmoco: "Questões FGV (ALEGO/CNU 2): Python e Lógica", turnoPrincipal: "Ciência de Dados com Python (estruturas de dados, leitura de arquivos, filtros e agregações)", dataCamp: "Data Manipulation with pandas + Joining Data with pandas", metaHoras: 3.5 },
+    { dia: "Dia 3 (Quarta)", diaNum: 3, statusDia: "Folga", turnoAlmoco: "Folga total dos estudos", turnoPrincipal: "Descanso / lazer", dataCamp: "—", metaHoras: 0 },
+    { dia: "Dia 4 (Quinta)", diaNum: 4, statusDia: "Estudo", turnoAlmoco: "Questões FGV (Dataprev/ALEGO): Estatística e RLM", turnoPrincipal: "Estatística Descritiva e ML Básico (média, mediana, desvio-padrão, correlação, regressão/classificação/cluster)", dataCamp: "Introduction to Statistics in Python + Supervised Learning with scikit-learn", metaHoras: 3.5 },
+    { dia: "Dia 5 (Sexta)", diaNum: 5, statusDia: "Estudo", turnoAlmoco: "Questões FGV: Direito Adm., Ética e LGPD", turnoPrincipal: "BI, Governança e Segurança (dashboards, ciclo de vida, metadados, LGPD, confidencialidade/integridade)", dataCamp: "Data Literacy / Understanding Data Visualization + Data Governance Concepts", metaHoras: 3.5 },
+    { dia: "Dia 6 (Sábado)", diaNum: 6, statusDia: "Estudo", turnoAlmoco: "Simulado cronometrado (1h): 30 questões FGV (Provas Ref.)", turnoPrincipal: "Conhecimentos Gerais + Treino Discursiva (1 questão técnica de até 40 linhas no padrão FGV)", dataCamp: "Data Literacy (leitura crítica de gráficos e relatórios estatísticos)", metaHoras: 3.5 },
+    { dia: "Dia 7 (Domingo)", diaNum: 0, statusDia: "Folga", turnoAlmoco: "Folga total dos estudos", turnoPrincipal: "Descanso semanal obrigatório", dataCamp: "—", metaHoras: 0 }
+  ];
+
+  const DEFAULT_EDITAL = [
+    { id: 1, bloco: "Conhecimentos Gerais (20q)", disciplina: "Pensamento Analítico e Ciência de Dados", topicos: "Interpretação de dados, gráficos, indicadores, correlação x causalidade e tomada de decisão baseada em evidências.", referencia: "DataCamp: Data Literacy (Trilha / Cursos iniciais)", metaPratica: "Fazer 20 questões FGV de interpretação de tabelas/gráficos", status: "Não iniciado" },
+    { id: 2, bloco: "Conhecimentos Gerais (20q)", disciplina: "Regulação de Recursos Hídricos", topicos: "Política Nacional de Recursos Hídricos (Lei 9.433/97), outorga, cobrança, comitês de bacia e papel da SP-Águas.", referencia: "Leitura seca da Lei 9.433/97 + Resumo institucional SP-Águas", metaPratica: "Mapear instrumentos de gestão para eventual questão discursiva", status: "Não iniciado" },
+    { id: 3, bloco: "Conhecimentos Gerais (20q)", disciplina: "Direito Administrativo e Ética", topicos: "Princípios da Administração Pública (LIMPE), atos administrativos, poderes, responsabilidade e ética no serviço público.", referencia: "Questões comentadas FGV (Direito Administrativo básico)", metaPratica: "Resolver 30 questões FGV nos turnos de almoço", status: "Não iniciado" },
+    { id: 4, bloco: "Conhecimentos Gerais (20q)", disciplina: "Transformação Digital e LGPD", topicos: "Governo digital, interoperabilidade, proteção de dados pessoais (LGPD - Lei 13.709/18) e segurança básica.", referencia: "Leitura dos arts. 1º ao 22 da LGPD + Questões FGV", metaPratica: "Decorar bases legais e direitos do titular (cai muito na FGV)", status: "Não iniciado" },
+    { id: 5, bloco: "Conhecimentos Específicos (50q)", disciplina: "Engenharia de Dados e SQL", topicos: "Modelagem relacional e dimensional (Star/Snowflake), normalização, DDL/DML, SELECT, JOINs, GROUP BY, HAVING e subqueries.", referencia: "DataCamp: Introduction to SQL + Intermediate SQL", metaPratica: "Escrever 10 consultas SQL no papel sem consultar IDE", status: "Não iniciado" },
+    { id: 6, bloco: "Conhecimentos Específicos (50q)", disciplina: "Pipelines e Integração de Dados", topicos: "Processos ETL / ELT, qualidade de dados, limpeza, tratamento de valores nulos e integração entre fontes.", referencia: "DataCamp: Cleaning Data in Python / Data Manipulation with pandas", metaPratica: "Praticar tratamento de nulos e merges no Pandas", status: "Não iniciado" },
+    { id: 7, bloco: "Conhecimentos Específicos (50q)", disciplina: "Ciência de Dados e Python", topicos: "Estruturas de dados em Python (listas, dicionários), manipulação de DataFrames, filtros, agrupamentos e leitura CSV/JSON.", referencia: "DataCamp: Data Manipulation with pandas + Joining Data with pandas", metaPratica: "Revisar sintaxe de groupby, agg, merge e loc/iloc", status: "Não iniciado" },
+    { id: 8, bloco: "Conhecimentos Específicos (50q)", disciplina: "Estatística Aplicada", topicos: "Medidas de tendência central (média, mediana, moda), dispersão (variância, desvio-padrão, IQR), probabilidade e distribuições.", referencia: "DataCamp: Introduction to Statistics in Python", metaPratica: "Treinar cálculo manual de média, mediana e desvio-padrão", status: "Não iniciado" },
+    { id: 9, bloco: "Conhecimentos Específicos (50q)", disciplina: "Modelagem e Machine Learning", topicos: "Aprendizado supervisionado x não supervisionado, regressão, classificação, clusterização, overfitting e métricas (acurácia, precisão, recall).", referencia: "DataCamp: Supervised Learning with scikit-learn (Cap. 1 e 2)", metaPratica: "Montar tabela comparando métricas de avaliação de modelos", status: "Não iniciado" },
+    { id: 10, bloco: "Conhecimentos Específicos (50q)", disciplina: "Business Intelligence (BI)", topicos: "Data Warehouse, Data Mart, OLAP (slice, dice, drill-down), KPIs e boas práticas de visualização de dados.", referencia: "DataCamp: Understanding Data Visualization", metaPratica: "Diferenciar conceitos de OLTP x OLAP e tipos de gráficos", status: "Não iniciado" },
+    { id: 11, bloco: "Conhecimentos Específicos (50q)", disciplina: "Governança e Segurança de Dados", topicos: "Ciclo de vida dos dados, catálogo e metadados, linhagem, confidencialidade, integridade, disponibilidade (CID) e controle de acesso.", referencia: "DataCamp: Data Governance Concepts", metaPratica: "Fazer resumo de 1 página para revisão pré-prova", status: "Não iniciado" },
+    { id: 12, bloco: "Prova Discursiva (Tarde)", disciplina: "Redação Técnica (2 questões)", topicos: "Elaboração de 2 respostas discursivas (até 40 linhas cada) articulando conceitos técnicos de dados/TI aplicados à regulação.", referencia: "Simulado próprio aos sábados (tema técnico + cronômetro)", metaPratica: "Treinar estrutura: Introdução + Desenvolvimento técnico + Conclusão", status: "Não iniciado" }
+  ];
+
+  const DEFAULT_PROVAS = [
+    { concurso: "SP-Águas (2026/2027)", cargo: "Analista de Suporte à Regulação I — TI e Ciência de Dados", descricao: "Edital completo, cronograma oficial e acompanhamento da inscrição (até 17/12).", url: "https://conhecimento.fgv.br/concursos/spaguas26", status: "Pendente" },
+    { concurso: "CNU 2 (2025/2026)", cargo: "Bloco Temático 3: Ciência, Dados e Tecnologia", descricao: "Prova Objetiva (Tipo 1), Prova Discursiva, Gabarito e Padrão de Resposta.", url: "https://conhecimento.fgv.br/cpnu2", status: "Pendente" },
+    { concurso: "DATAPREV (2026)", cargo: "Analista de TI — Perfil: Inteligência da Informação", descricao: "Caderno de Prova (Tipo 1) e Gabarito Definitivo (foco em SQL, Estatística e BI).", url: "https://conhecimento.fgv.br/concursos/dataprev26", status: "Pendente" },
+    { concurso: "ALEGO (2025/2026)", cargo: "Analista Legislativo — Analista de Ciência de Dados", descricao: "Prova Objetiva (70q) + Prova Discursiva (2q) + Espelho (mesmo formato SP-Águas).", url: "https://conhecimento.fgv.br/alego25", status: "Pendente" },
+    { concurso: "TCE-PA (2024)", cargo: "Auditor de Controle Externo — Ciência de Dados", descricao: "Prova Objetiva, Prova Discursiva e Padrão de Resposta comentado pela FGV.", url: "https://conhecimento.fgv.br/concursos/tcepa24", status: "Pendente" }
+  ];
+
+  // ==================== ESTADO GLOBAL ====================
+  let appMode = localStorage.getItem("my_app_mode") || "gym";
+
+  // Estado Treinos
   let workouts = JSON.parse(localStorage.getItem("my_workouts_v1")) || DEFAULT_DATA;
   let config = JSON.parse(localStorage.getItem("my_workout_config_v1")) || { height: "", goalWeight: "", weeklyGoal: 4 };
   let history = JSON.parse(localStorage.getItem("my_workout_history_v1")) || [];
   let loads = JSON.parse(localStorage.getItem("my_workout_loads_v1")) || [];
   let bodyLogs = JSON.parse(localStorage.getItem("my_workout_body_v1")) || [];
-  let syncUrl = localStorage.getItem("my_workout_sync_url") || "";
+  let syncUrlGym = localStorage.getItem("my_workout_sync_url") || "";
+
+  // Estado Estudos
+  let studyCiclo = JSON.parse(localStorage.getItem("my_study_ciclo_v1")) || DEFAULT_CICLO;
+  let studyEdital = JSON.parse(localStorage.getItem("my_study_edital_v1")) || DEFAULT_EDITAL;
+  let studyProvas = JSON.parse(localStorage.getItem("my_study_provas_v1")) || DEFAULT_PROVAS;
+  let studyHistorico = JSON.parse(localStorage.getItem("my_study_historico_v1")) || [];
+  let studyConfig = JSON.parse(localStorage.getItem("my_study_config_v1")) || { dataProva: "2027-01-31", metaHorasSemana: 17.5, nomeConcurso: "SP-Águas" };
+  let syncUrlStudy = localStorage.getItem("my_study_sync_url") || "";
 
   let currentTab = Object.keys(workouts)[0];
+  let currentStudyTab = "ciclo";
+  let editalFilter = "TODOS";
   let activeDemoIndex = null;
   let calCursor = new Date();
   let loadChartInstance = null;
   let bodyChartInstance = null;
+  let studyChartInstance = null;
 
+  // Timers
   let workoutRunning = false;
   let workoutSeconds = 0;
   let sessionState = {};
   let restRemaining = 0;
   let restInterval = null;
+
+  let studyRunning = false;
+  let studySeconds = 0;
 
   function todayISO() {
     const d = new Date();
@@ -674,35 +902,58 @@
     localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
     localStorage.setItem("my_workout_loads_v1", JSON.stringify(loads));
     localStorage.setItem("my_workout_body_v1", JSON.stringify(bodyLogs));
+
+    localStorage.setItem("my_study_ciclo_v1", JSON.stringify(studyCiclo));
+    localStorage.setItem("my_study_edital_v1", JSON.stringify(studyEdital));
+    localStorage.setItem("my_study_provas_v1", JSON.stringify(studyProvas));
+    localStorage.setItem("my_study_historico_v1", JSON.stringify(studyHistorico));
+    localStorage.setItem("my_study_config_v1", JSON.stringify(studyConfig));
   }
 
-  function setSyncStatus(state) {
-    const dot = document.getElementById("sync-dot");
-    dot.className = "sync-dot" + (state ? " " + state : "");
+  // ==================== ALTERNÂNCIA DE MODO ====================
+  function switchAppMode(mode) {
+    appMode = mode;
+    localStorage.setItem("my_app_mode", mode);
+
+    document.getElementById("mode-btn-gym").className = "mode-btn" + (mode === "gym" ? " active-gym" : "");
+    document.getElementById("mode-btn-study").className = "mode-btn" + (mode === "study" ? " active-study" : "");
+
+    document.getElementById("header-gym").style.display = mode === "gym" ? "block" : "none";
+    document.getElementById("view-gym").style.display = mode === "gym" ? "block" : "none";
+
+    document.getElementById("header-study").style.display = mode === "study" ? "block" : "none";
+    document.getElementById("view-study").style.display = mode === "study" ? "block" : "none";
+
+    if (mode === "study") renderStudyAll();
+    else render();
   }
 
-  async function pushToCloud() {
+  // ==================== SINCRONIZAÇÃO NUVEM SEPARADA ====================
+  function setSyncDot(which, state) {
+    const el = document.getElementById(`sync-dot-${which}`);
+    if (el) el.className = "sync-dot" + (state ? " " + state : "");
+  }
+
+  async function pushGymToCloud() {
     saveLocalAll();
-    if (!syncUrl) return;
-    setSyncStatus("loading");
+    if (!syncUrlGym) return;
+    setSyncDot("gym", "loading");
     try {
-      await fetch(syncUrl, {
+      await fetch(syncUrlGym, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain" },
         body: JSON.stringify({ workouts, config, history, loads, bodyLogs })
       });
-      setSyncStatus("ok");
-    } catch (e) {
-      setSyncStatus("");
-    }
+      setSyncDot("gym", "ok");
+    } catch { setSyncDot("gym", ""); }
   }
 
-  async function pullFromCloud(showAlert = false) {
-    if (!syncUrl) return false;
-    setSyncStatus("loading");
+  async function pullGymFromCloud(showAlert = false) {
+    if (!syncUrlGym) return false;
+    setSyncDot("gym", "loading");
     try {
-      const res = await fetch(syncUrl);
+      const res = await fetch(syncUrlGym);
       const data = await res.json();
       if (data && data.workouts && Object.keys(data.workouts).length) {
         workouts = data.workouts;
@@ -713,49 +964,102 @@
         saveLocalAll();
         if (!workouts[currentTab]) currentTab = Object.keys(workouts)[0];
         render();
-        setSyncStatus("ok");
-        if (showAlert) alert("Sincronizado com o Google Sheets!");
+        setSyncDot("gym", "ok");
+        if (showAlert) alert("Treinos sincronizados com o Google Sheets!");
         return true;
       }
-      setSyncStatus("");
-      if (showAlert) alert("Conectou, mas a aba Ficha_Treinos retornou vazia.");
+      setSyncDot("gym", "");
       return false;
-    } catch (e) {
-      setSyncStatus("");
-      if (showAlert) alert("Não foi possível ler da planilha. Confira se implantou uma Nova Versão como 'Qualquer pessoa'.");
+    } catch {
+      setSyncDot("gym", "");
+      if (showAlert) alert("Não foi possível ler a planilha de Treinos. Verifique a URL.");
+      return false;
+    }
+  }
+
+  async function pushStudyToCloud() {
+    saveLocalAll();
+    if (!syncUrlStudy) return;
+    setSyncDot("study", "loading");
+    try {
+      await fetch(syncUrlStudy, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          ciclo: studyCiclo,
+          edital: studyEdital,
+          provas: studyProvas,
+          historico: studyHistorico,
+          config: studyConfig
+        })
+      });
+      setSyncDot("study", "ok");
+    } catch { setSyncDot("study", ""); }
+  }
+
+  async function pullStudyFromCloud(showAlert = false) {
+    if (!syncUrlStudy) return false;
+    setSyncDot("study", "loading");
+    try {
+      const res = await fetch(syncUrlStudy);
+      const data = await res.json();
+      if (data && (data.edital || data.ciclo)) {
+        if (data.ciclo && data.ciclo.length) studyCiclo = data.ciclo;
+        if (data.edital && data.edital.length) studyEdital = data.edital;
+        if (data.provas && data.provas.length) studyProvas = data.provas;
+        if (data.historico) studyHistorico = data.historico;
+        if (data.config) studyConfig = { ...studyConfig, ...data.config };
+        saveLocalAll();
+        renderStudyAll();
+        setSyncDot("study", "ok");
+        if (showAlert) alert("Estudos sincronizados com a planilha Estudos_SP_Aguas!");
+        return true;
+      }
+      setSyncDot("study", "");
+      return false;
+    } catch {
+      setSyncDot("study", "");
+      if (showAlert) alert("Não foi possível ler a planilha Estudos_SP_Aguas. Verifique a URL.");
       return false;
     }
   }
 
   function openSyncModal() {
-    document.getElementById("sync-url-input").value = syncUrl;
+    document.getElementById("sync-url-gym").value = syncUrlGym;
+    document.getElementById("sync-url-study").value = syncUrlStudy;
     document.getElementById("sync-modal").classList.add("open");
   }
 
-  function openHelpModal() {
-    document.getElementById("help-modal").classList.add("open");
-  }
-
-  async function saveSyncUrl() {
-    syncUrl = document.getElementById("sync-url-input").value.trim();
-    localStorage.setItem("my_workout_sync_url", syncUrl);
-    closeModal("sync-modal");
-    if (syncUrl) {
-      const ok = await pullFromCloud(false);
-      if (ok) {
-        await pushToCloud();
-        alert("Planilha conectada e sincronizada!");
-      } else {
-        alert("URL salva, mas não foi possível ler a planilha agora. Confira a implantação no Apps Script e clique em 'Puxar da Planilha'.");
+  async function saveSyncUrl(which) {
+    if (which === "gym") {
+      syncUrlGym = document.getElementById("sync-url-gym").value.trim();
+      localStorage.setItem("my_workout_sync_url", syncUrlGym);
+      if (syncUrlGym) {
+        const ok = await pullGymFromCloud(false);
+        if (ok) { await pushGymToCloud(); alert("Planilha de Treinos conectada!"); }
+        else alert("URL salva, mas não foi possível ler agora. Tente 'Puxar da Planilha'.");
       }
     } else {
-      setSyncStatus("");
+      syncUrlStudy = document.getElementById("sync-url-study").value.trim();
+      localStorage.setItem("my_study_sync_url", syncUrlStudy);
+      if (syncUrlStudy) {
+        const ok = await pullStudyFromCloud(false);
+        if (ok) { await pushStudyToCloud(); alert("Planilha Estudos_SP_Aguas conectada!"); }
+        else alert("URL salva, mas não foi possível ler agora. Tente 'Puxar da Planilha'.");
+      }
     }
   }
 
-  // --- CRONÔMETROS ---
+  function openHelpModal() { document.getElementById("help-modal").classList.add("open"); }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+    if (id === "demo-modal") document.getElementById("demo-media").innerHTML = "";
+  }
+
+  // ==================== RELÓGIOS GERAIS ====================
   async function requestWakeLock() {
-    try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
+    try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch {}
   }
 
   function formatTime(sec, showHours = false) {
@@ -771,6 +1075,10 @@
       workoutSeconds++;
       document.getElementById("total-clock").textContent = formatTime(workoutSeconds, true);
     }
+    if (studyRunning) {
+      studySeconds++;
+      document.getElementById("study-clock").textContent = formatTime(studySeconds, true);
+    }
     Object.keys(sessionState).forEach(key => {
       if (sessionState[key].running) {
         sessionState[key].seconds++;
@@ -780,6 +1088,436 @@
     });
   }, 1000);
 
+  // ==================== LÓGICA MODO ESTUDOS SP-ÁGUAS ====================
+  function toggleStudyTimer() {
+    studyRunning = !studyRunning;
+    const btn = document.getElementById("btn-start-study");
+    btn.textContent = studyRunning ? "Pausar" : "Retomar";
+    btn.className = studyRunning ? "btn btn-sm btn-outline" : "btn btn-sm btn-accent";
+    if (studyRunning) requestWakeLock();
+  }
+
+  function getCurrentWeekDates() {
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMon = (day === 0 ? -6 : 1 - day);
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diffToMon);
+
+    const days = [];
+    const labels = ["S", "T", "Q", "Q", "S", "S", "D"];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      days.push({ iso, label: labels[i], dow: d.getDay() });
+    }
+    return days;
+  }
+
+  function renderStudyWeekStrip() {
+    const weekDays = getCurrentWeekDates();
+    const today = todayISO();
+    const weekISOs = new Set(weekDays.map(d => d.iso));
+
+    // Soma minutos líquidos da semana atual
+    let minsThisWeek = 0;
+    const studiedDays = new Set();
+    studyHistorico.forEach(h => {
+      if (weekISOs.has(h.dateISO)) {
+        minsThisWeek += Number(h.minutos) || 0;
+        studiedDays.add(h.dateISO);
+      }
+    });
+
+    const hoursDone = (minsThisWeek / 60).toFixed(1);
+    const goalHours = Number(studyConfig.metaHorasSemana) || 17.5;
+
+    // Dias até a prova
+    const examDate = new Date((studyConfig.dataProva || "2027-01-31") + "T08:00:00");
+    const diffDays = Math.max(0, Math.ceil((examDate - new Date()) / (1000 * 60 * 60 * 24)));
+
+    const pills = weekDays.map(d => {
+      const isDone = studiedDays.has(d.iso);
+      const isRest = d.dow === 0 || d.dow === 3;
+      const isToday = d.iso === today;
+      return `<div class="day-pill ${isDone ? "study-done" : ""} ${isRest && !isDone ? "rest-day" : ""} ${isToday ? "today" : ""}">${d.label}</div>`;
+    }).join("");
+
+    document.getElementById("study-week-strip").innerHTML = `
+      <div class="week-days">${pills}</div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <span class="study-badge">${hoursDone}h / ${goalHours}h sem</span>
+        <span class="ta-pago-badge">⏳ ${diffDays}d p/ prova</span>
+      </div>
+    `;
+  }
+
+  function switchStudyTab(tab) {
+    currentStudyTab = tab;
+    ["ciclo", "edital", "provas", "stats"].forEach(t => {
+      document.getElementById(`st-tab-${t}`).className = "tab" + (t === tab ? " active-study" : "");
+    });
+    renderStudyContent();
+  }
+
+  function renderStudyAll() {
+    renderStudyWeekStrip();
+    renderStudyContent();
+  }
+
+  function renderStudyContent() {
+    const box = document.getElementById("study-content");
+
+    if (currentStudyTab === "ciclo") {
+      const todayDow = new Date().getDay();
+      const sortedCiclo = [...studyCiclo].sort((a, b) => (a.diaNum === todayDow ? -1 : b.diaNum === todayDow ? 1 : 0));
+
+      box.innerHTML = sortedCiclo.map(c => {
+        const isToday = c.diaNum === todayDow;
+        const isFolga = c.statusDia === "Folga";
+        return `
+          <div class="ex-card" style="${isToday ? 'border-color:var(--accent);' : ''} ${isFolga ? 'opacity:0.75;' : ''}">
+            <div class="ex-header">
+              <div>
+                <div style="font-weight:800; font-size:1rem; display:flex; align-items:center; gap:6px;">
+                  ${c.dia}
+                  ${isToday ? '<span class="badge-block">HOJE</span>' : ''}
+                  <span class="badge-fav" style="${isFolga ? 'color:var(--warning); border-color:var(--warning); background:rgba(245,158,11,0.12);' : ''}">${c.statusDia}</span>
+                </div>
+                <div class="ex-meta">Meta líquida: <strong>${c.metaHoras}h</strong></div>
+              </div>
+              ${!isFolga ? `<button class="btn btn-sm btn-accent" onclick="quickStartStudy()">▶ Iniciar Bloco</button>` : ''}
+            </div>
+
+            <div class="study-block-box">
+              <div class="study-block-label" style="color:var(--warning);">🍽️ Turno 1: Almoço (45m – 1h)</div>
+              <div style="font-size:0.86rem;">${c.turnoAlmoco}</div>
+            </div>
+
+            <div class="study-block-box">
+              <div class="study-block-label" style="color:var(--accent);">💻 Turno 2: Principal (2h30 – 3h)</div>
+              <div style="font-size:0.86rem;">${c.turnoPrincipal}</div>
+              ${c.dataCamp && c.dataCamp !== "—" ? `<div style="font-size:0.78rem; color:var(--primary); margin-top:5px;">🎓 DataCamp: ${c.dataCamp}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    if (currentStudyTab === "edital") {
+      const total = studyEdital.length;
+      const done = studyEdital.filter(e => e.status === "Concluído").length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      const filtered = editalFilter === "TODOS" ? studyEdital : studyEdital.filter(e => e.bloco === editalFilter);
+
+      box.innerHTML = `
+        <div class="box-panel" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+            <span>Progresso do Edital SP-Águas: <strong>${done}/${total} eixos</strong></span>
+            <strong style="color:var(--primary);">${pct}%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button class="btn btn-sm ${editalFilter==='TODOS'?'btn-accent':'btn-outline'}" onclick="editalFilter='TODOS'; renderStudyContent();">Todos</button>
+            <button class="btn btn-sm ${editalFilter==='Conhecimentos Gerais (20q)'?'btn-accent':'btn-outline'}" onclick="editalFilter='Conhecimentos Gerais (20q)'; renderStudyContent();">Gerais (20q)</button>
+            <button class="btn btn-sm ${editalFilter==='Conhecimentos Específicos (50q)'?'btn-accent':'btn-outline'}" onclick="editalFilter='Conhecimentos Específicos (50q)'; renderStudyContent();">Específicos (50q)</button>
+            <button class="btn btn-sm ${editalFilter==='Prova Discursiva (Tarde)'?'btn-accent':'btn-outline'}" onclick="editalFilter='Prova Discursiva (Tarde)'; renderStudyContent();">Discursiva</button>
+          </div>
+        </div>
+
+        ${filtered.map(item => {
+          const realIdx = studyEdital.findIndex(x => x.id === item.id);
+          return `
+            <div class="ex-card ${item.status === 'Concluído' ? 'completed' : ''}">
+              <div class="ex-header">
+                <div>
+                  <span class="badge-block">${item.bloco}</span>
+                  <div style="font-weight:800; font-size:1rem; margin-top:5px;">${item.disciplina}</div>
+                </div>
+                <div style="display:flex; gap:5px; align-items:center;">
+                  <select class="status-select status-${item.status}" onchange="updateEditalStatus(${realIdx}, this.value)">
+                    <option value="Não iniciado" ${item.status==='Não iniciado'?'selected':''}>Não iniciado</option>
+                    <option value="Em andamento" ${item.status==='Em andamento'?'selected':''}>Em andamento</option>
+                    <option value="Revisão" ${item.status==='Revisão'?'selected':''}>Revisão</option>
+                    <option value="Concluído" ${item.status==='Concluído'?'selected':''}>Concluído</option>
+                  </select>
+                  <button class="btn btn-sm btn-outline" onclick="openEditalModal(${realIdx})">Editar</button>
+                </div>
+              </div>
+              <div class="ex-meta">${item.topicos}</div>
+              <div style="font-size:0.78rem; color:var(--accent); margin-top:6px;">📚 ${item.referencia}</div>
+              <div style="font-size:0.78rem; color:var(--warning); margin-top:3px;">🎯 Meta: ${item.metaPratica}</div>
+            </div>
+          `;
+        }).join("")}
+
+        <button class="btn btn-outline" style="width:100%;" onclick="openEditalModal()">+ Adicionar Tópico ao Edital</button>
+      `;
+    }
+
+    if (currentStudyTab === "provas") {
+      box.innerHTML = `
+        ${studyProvas.map((p, idx) => `
+          <div class="ex-card ${p.status === 'Resolvida' ? 'completed' : ''}">
+            <div class="ex-header">
+              <div>
+                <div style="font-weight:800; font-size:1rem;">${p.concurso}</div>
+                <div style="font-size:0.78rem; color:var(--accent); margin-top:2px;">${p.cargo}</div>
+              </div>
+              <select class="status-select status-${p.status}" onchange="updateProvaStatus(${idx}, this.value)">
+                <option value="Pendente" ${p.status==='Pendente'?'selected':''}>Pendente</option>
+                <option value="Baixada" ${p.status==='Baixada'?'selected':''}>Baixada</option>
+                <option value="Resolvida" ${p.status==='Resolvida'?'selected':''}>Resolvida</option>
+              </select>
+            </div>
+            <div class="ex-meta">${p.descricao}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+              <a href="${p.url}" target="_blank" class="btn btn-sm btn-accent">Abrir Página FGV ↗</a>
+              <button class="btn btn-sm btn-outline" style="color:var(--danger);" onclick="deleteProvaItem(${idx})">Remover</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="btn btn-outline" style="width:100%;" onclick="openProvaModal()">+ Adicionar Prova / Link FGV</button>
+      `;
+    }
+
+    if (currentStudyTab === "stats") {
+      const totalMins = studyHistorico.reduce((acc, h) => acc + (Number(h.minutos) || 0), 0);
+      const totalHours = (totalMins / 60).toFixed(1);
+      const totalQ = studyHistorico.reduce((acc, h) => acc + (Number(h.questoesTotal) || 0), 0);
+      const totalAcertos = studyHistorico.reduce((acc, h) => acc + (Number(h.questoesAcertos) || 0), 0);
+      const accPct = totalQ > 0 ? Math.round((totalAcertos / totalQ) * 100) + "%" : "—";
+
+      box.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val">${totalHours}h</div>
+            <div class="kpi-lbl">Horas Líquidas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">${totalQ}</div>
+            <div class="kpi-lbl">Questões FGV</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val" style="color:var(--primary);">${accPct}</div>
+            <div class="kpi-lbl">Taxa de Acerto</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="studyChart"></canvas>
+        </div>
+
+        <div style="font-weight:700; font-size:0.9rem;">Histórico de Sessões</div>
+        ${studyHistorico.length ? studyHistorico.slice().reverse().map((h, revIdx) => {
+          const realIdx = studyHistorico.length - 1 - revIdx;
+          const qText = h.questoesTotal > 0 ? ` • ${h.questoesAcertos}/${h.questoesTotal} questões (${Math.round((h.questoesAcertos/h.questoesTotal)*100)}%)` : "";
+          return `
+            <div class="list-item">
+              <div>
+                <strong>${formatBRDate(h.dateISO)}</strong> • <strong>${h.disciplina}</strong><br/>
+                <span style="color:var(--muted);">${h.minutos} min líquidos${qText}</span>
+                ${h.obs ? `<div style="color:var(--accent); font-size:0.76rem; margin-top:2px;">${h.obs}</div>` : ''}
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="deleteStudyLog(${realIdx})">Apagar</button>
+            </div>
+          `;
+        }).join("") : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma sessão registrada ainda. Clique em <strong>✓ Registrar Sessão</strong> no topo.</p>`}
+      `;
+
+      renderStudyChart();
+    }
+  }
+
+  function renderStudyChart() {
+    const canvas = document.getElementById("studyChart");
+    if (!canvas) return;
+    const byDisc = {};
+    studyHistorico.forEach(h => {
+      const k = h.disciplina || "Geral";
+      byDisc[k] = (byDisc[k] || 0) + (Number(h.minutos) || 0) / 60;
+    });
+    const labels = Object.keys(byDisc);
+    const values = labels.map(k => Number(byDisc[k].toFixed(2)));
+
+    if (studyChartInstance) studyChartInstance.destroy();
+    studyChartInstance = new Chart(canvas.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: labels.length ? labels : ["Sem registros"],
+        datasets: [{
+          label: "Horas Líquidas por Eixo",
+          data: values.length ? values : [0],
+          backgroundColor: "#38bdf8",
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#f8fafc" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8", maxRotation: 25 }, grid: { color: "#1e293b" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+        }
+      }
+    });
+  }
+
+  function quickStartStudy() {
+    if (!studyRunning) toggleStudyTimer();
+  }
+
+  function openLogStudyModal() {
+    document.getElementById("slog-date").value = todayISO();
+    const cronoMins = Math.max(1, Math.round(studySeconds / 60));
+    document.getElementById("slog-minutes").value = studySeconds >= 60 ? cronoMins : 50;
+    document.getElementById("slog-disciplina").innerHTML = studyEdital
+      .map(e => `<option value="${e.disciplina}">${e.disciplina}</option>`).join("");
+    document.getElementById("slog-qtotal").value = "";
+    document.getElementById("slog-qacertos").value = "";
+    document.getElementById("slog-obs").value = "";
+    document.getElementById("study-log-modal").classList.add("open");
+  }
+
+  async function saveStudySession() {
+    const dateISO = document.getElementById("slog-date").value || todayISO();
+    const minutos = parseInt(document.getElementById("slog-minutes").value) || 0;
+    const disciplina = document.getElementById("slog-disciplina").value;
+    const bloco = document.getElementById("slog-bloco").value;
+    const questoesTotal = parseInt(document.getElementById("slog-qtotal").value) || 0;
+    const questoesAcertos = parseInt(document.getElementById("slog-qacertos").value) || 0;
+    const obs = document.getElementById("slog-obs").value.trim();
+
+    if (minutos <= 0) return alert("Informe os minutos líquidos estudados.");
+
+    studyHistorico.push({
+      id: Date.now(),
+      dateISO,
+      disciplina,
+      bloco,
+      minutos,
+      questoesTotal,
+      questoesAcertos,
+      obs
+    });
+
+    // Zera cronômetro de estudo após registrar
+    studyRunning = false;
+    studySeconds = 0;
+    document.getElementById("study-clock").textContent = "00:00:00";
+    const btn = document.getElementById("btn-start-study");
+    btn.textContent = "Estudar";
+    btn.className = "btn btn-sm btn-accent";
+
+    closeModal("study-log-modal");
+    renderStudyAll();
+    await pushStudyToCloud();
+  }
+
+  async function deleteStudyLog(idx) {
+    if (!confirm("Apagar este registro de estudo?")) return;
+    studyHistorico.splice(idx, 1);
+    renderStudyAll();
+    await pushStudyToCloud();
+  }
+
+  async function updateEditalStatus(idx, val) {
+    studyEdital[idx].status = val;
+    renderStudyContent();
+    await pushStudyToCloud();
+  }
+
+  function openEditalModal(idx = null) {
+    const isNew = idx === null;
+    document.getElementById("edital-modal-title").textContent = isNew ? "Novo Tópico do Edital" : "Editar Tópico";
+    document.getElementById("edital-edit-idx").value = isNew ? "" : idx;
+    document.getElementById("btn-del-edital").style.display = isNew ? "none" : "inline-flex";
+
+    if (isNew) {
+      document.getElementById("edital-disciplina").value = "";
+      document.getElementById("edital-topicos").value = "";
+      document.getElementById("edital-ref").value = "";
+      document.getElementById("edital-meta").value = "";
+    } else {
+      const item = studyEdital[idx];
+      document.getElementById("edital-bloco").value = item.bloco;
+      document.getElementById("edital-disciplina").value = item.disciplina;
+      document.getElementById("edital-topicos").value = item.topicos;
+      document.getElementById("edital-ref").value = item.referencia;
+      document.getElementById("edital-meta").value = item.metaPratica;
+    }
+    document.getElementById("edital-edit-modal").classList.add("open");
+  }
+
+  async function saveEditalItem() {
+    const idx = document.getElementById("edital-edit-idx").value;
+    const obj = {
+      id: idx === "" ? Date.now() : studyEdital[idx].id,
+      bloco: document.getElementById("edital-bloco").value,
+      disciplina: document.getElementById("edital-disciplina").value.trim() || "Disciplina",
+      topicos: document.getElementById("edital-topicos").value.trim(),
+      referencia: document.getElementById("edital-ref").value.trim(),
+      metaPratica: document.getElementById("edital-meta").value.trim(),
+      status: idx === "" ? "Não iniciado" : studyEdital[idx].status
+    };
+    if (idx === "") studyEdital.push(obj);
+    else studyEdital[parseInt(idx)] = obj;
+
+    closeModal("edital-edit-modal");
+    renderStudyContent();
+    await pushStudyToCloud();
+  }
+
+  async function deleteEditalItem() {
+    const idx = parseInt(document.getElementById("edital-edit-idx").value);
+    if (!confirm("Remover este tópico?")) return;
+    studyEdital.splice(idx, 1);
+    closeModal("edital-edit-modal");
+    renderStudyContent();
+    await pushStudyToCloud();
+  }
+
+  async function updateProvaStatus(idx, val) {
+    studyProvas[idx].status = val;
+    renderStudyContent();
+    await pushStudyToCloud();
+  }
+
+  function openProvaModal() {
+    document.getElementById("prova-concurso").value = "";
+    document.getElementById("prova-cargo").value = "";
+    document.getElementById("prova-desc").value = "";
+    document.getElementById("prova-url").value = "";
+    document.getElementById("prova-modal").classList.add("open");
+  }
+
+  async function saveProvaItem() {
+    const concurso = document.getElementById("prova-concurso").value.trim();
+    const url = document.getElementById("prova-url").value.trim();
+    if (!concurso || !url) return alert("Informe o concurso e o link.");
+    studyProvas.push({
+      concurso,
+      cargo: document.getElementById("prova-cargo").value.trim(),
+      descricao: document.getElementById("prova-desc").value.trim(),
+      url,
+      status: "Pendente"
+    });
+    closeModal("prova-modal");
+    renderStudyContent();
+    await pushStudyToCloud();
+  }
+
+  async function deleteProvaItem(idx) {
+    if (!confirm("Remover esta prova?")) return;
+    studyProvas.splice(idx, 1);
+    renderStudyContent();
+    await pushStudyToCloud();
+  }
+
+  // ==================== LÓGICA MODO TREINOS ====================
   function toggleWorkout() {
     workoutRunning = !workoutRunning;
     const btn = document.getElementById("btn-start-workout");
@@ -789,15 +1527,13 @@
   }
 
   function updateExerciseLoad(idx, val) {
-    const num = val === "" ? "" : parseFloat(val);
-    workouts[currentTab][idx].lastLoad = num;
+    workouts[currentTab][idx].lastLoad = val === "" ? "" : parseFloat(val);
     saveLocalAll();
   }
 
   async function finishWorkout() {
     const list = workouts[currentTab] || [];
     const doneExercises = [];
-
     list.forEach((ex, idx) => {
       const st = ensureExerciseState(idx, ex.sets);
       const setsCompleted = st.doneSets.filter(Boolean).length;
@@ -814,11 +1550,10 @@
     if (workoutSeconds === 0 && doneExercises.length === 0) {
       return alert("Inicie o treino ou marque algum exercício antes de finalizar.");
     }
-    if (!confirm("Finalizar o treino atual e registrar no histórico e evolução?")) return;
+    if (!confirm("Finalizar o treino atual e salvar na evolução?")) return;
 
     const dISO = todayISO();
     const nowId = Date.now();
-
     history.unshift({
       id: nowId,
       dateISO: dISO,
@@ -852,8 +1587,8 @@
     btn.textContent = "Iniciar";
     btn.className = "btn btn-sm btn-primary";
     render();
-    await pushToCloud();
-    alert("Tá pago! Treino e cargas salvos na evolução.");
+    await pushGymToCloud();
+    alert("Tá pago! Treino e cargas salvos.");
   }
 
   function getSessionKey(idx) { return `${currentTab}-${idx}`; }
@@ -886,9 +1621,7 @@
       st.running = true;
       startRest(ex.rest);
     }
-    if (st.doneSets.every(Boolean)) {
-      st.running = false;
-    }
+    if (st.doneSets.every(Boolean)) st.running = false;
     render();
   }
 
@@ -911,7 +1644,7 @@
       osc.start();
       osc.stop(ctx.currentTime + 0.35);
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    } catch (e) {}
+    } catch {}
   }
 
   function startRest(seconds) {
@@ -923,12 +1656,8 @@
 
     restInterval = setInterval(() => {
       restRemaining--;
-      if (restRemaining <= 0) {
-        stopRest();
-        playBeep();
-      } else {
-        document.getElementById("rest-clock").textContent = formatTime(restRemaining);
-      }
+      if (restRemaining <= 0) { stopRest(); playBeep(); }
+      else document.getElementById("rest-clock").textContent = formatTime(restRemaining);
     }, 1000);
   }
 
@@ -942,7 +1671,6 @@
     document.getElementById("rest-bar").classList.remove("active");
   }
 
-  // --- VÍDEO DEMONSTRAÇÃO ---
   function extractYouTubeId(url) {
     const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|v\/|live\/))([a-zA-Z0-9_-]{11})/);
     return match ? match[1] : null;
@@ -951,7 +1679,6 @@
   function getEmbedHtml(url, name) {
     const ytQuery = encodeURIComponent(`execução exercício ${name}`);
     const gifQuery = encodeURIComponent(`${name} exercicio gif`);
-
     if (!url) {
       return `
         <div class="video-placeholder">
@@ -964,13 +1691,11 @@
         </div>
       `;
     }
-
     const ytId = extractYouTubeId(url);
     if (ytId) {
       return `<iframe src="https://www.youtube-nocookie.com/embed/${ytId}?rel=0&playsinline=1&modestbranding=1" title="${name}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     }
-
-    return `<img src="${url}" alt="${name}" onerror="this.parentElement.innerHTML='<div class=video-placeholder><p style=color:var(--danger)>Não foi possível carregar essa imagem/GIF. Altere o link em Editar.</p></div>'" />`;
+    return `<img src="${url}" alt="${name}" onerror="this.parentElement.innerHTML='<div class=video-placeholder><p style=color:var(--danger)>Erro ao carregar mídia. Edite o link.</p></div>'" />`;
   }
 
   function openDemo(idx) {
@@ -985,7 +1710,6 @@
 
     const addBox = document.getElementById("demo-add-box");
     const extBox = document.getElementById("demo-external-link");
-
     if (hasMedia) {
       addBox.style.display = "none";
       extBox.innerHTML = `<a href="${ex.media}" target="_blank" style="font-size:0.78rem; color:var(--muted); text-decoration:none;">Abrir vídeo em nova aba ↗</a>`;
@@ -1004,10 +1728,9 @@
     workouts[currentTab][activeDemoIndex].media = url;
     openDemo(activeDemoIndex);
     render();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
-  // --- EDIÇÃO DE EXERCÍCIOS ---
   function openEditModal(idx = null) {
     const isNew = idx === null;
     document.getElementById("edit-modal-title").textContent = isNew ? `Novo Exercício (${currentTab})` : "Editar Exercício";
@@ -1042,15 +1765,14 @@
       media: document.getElementById("edit-media").value.trim(),
       lastLoad: oldLoad
     };
-    if (idx === "") {
-      workouts[currentTab].push(item);
-    } else {
+    if (idx === "") workouts[currentTab].push(item);
+    else {
       workouts[currentTab][parseInt(idx)] = item;
       delete sessionState[getSessionKey(idx)];
     }
     closeModal("edit-modal");
     render();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
   async function deleteExercise() {
@@ -1059,25 +1781,18 @@
     workouts[currentTab].splice(idx, 1);
     closeModal("edit-modal");
     render();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
-  function closeModal(id) {
-    document.getElementById(id).classList.remove("open");
-    if (id === "demo-modal") document.getElementById("demo-media").innerHTML = "";
-  }
-
-  // --- HISTÓRICO ---
   function openHistory() {
     const box = document.getElementById("history-list");
     document.getElementById("btn-clear-all-history").style.display = history.length ? "inline-flex" : "none";
-
     box.innerHTML = history.length
       ? history.map((h, i) => `
         <div class="list-item">
           <div style="flex:1;">
             <strong>${h.workout}</strong> — ${h.date || formatBRDate(h.dateISO)}<br/>
-            <span style="color:var(--muted);">Duração: ${h.duration} • Exercícios feitos: ${h.exercisesDone}</span>
+            <span style="color:var(--muted);">Duração: ${h.duration} • Exercícios: ${h.exercisesDone}</span>
           </div>
           <button class="btn btn-sm btn-danger" onclick="deleteHistoryItem(${i})">Apagar</button>
         </div>`).join("")
@@ -1086,11 +1801,11 @@
   }
 
   async function deleteHistoryItem(index) {
-    if (!confirm("Apagar este registro do histórico?")) return;
+    if (!confirm("Apagar este registro?")) return;
     history.splice(index, 1);
     openHistory();
     renderWeekStrip();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
   async function clearAllHistory() {
@@ -1098,26 +1813,7 @@
     history = [];
     openHistory();
     renderWeekStrip();
-    await pushToCloud();
-  }
-
-  // --- EVOLUÇÃO: BARRA SEMANAL & CALENDÁRIO "TÁ PAGO" ---
-  function getCurrentWeekDates() {
-    const now = new Date();
-    const day = now.getDay();
-    const diffToMon = (day === 0 ? -6 : 1 - day);
-    const monday = new Date(now);
-    monday.setDate(now.getDate() + diffToMon);
-
-    const days = [];
-    const labels = ["S", "T", "Q", "Q", "S", "S", "D"];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      days.push({ iso, label: labels[i] });
-    }
-    return days;
+    await pushGymToCloud();
   }
 
   function renderWeekStrip() {
@@ -1161,13 +1857,12 @@
     config.weeklyGoal = Number(document.getElementById("weekly-goal-select").value) || 4;
     renderWeekStrip();
     renderCalendarPanel();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
   function renderCalendarPanel() {
     const goal = Number(config.weeklyGoal) || 4;
     document.getElementById("weekly-goal-select").value = String(goal);
-
     const weekDays = getCurrentWeekDates();
     const trainedSet = new Set(history.map(h => h.dateISO));
     const doneThisWeek = weekDays.filter(d => trainedSet.has(d.iso)).length;
@@ -1189,8 +1884,7 @@
 
     const year = calCursor.getFullYear();
     const month = calCursor.getMonth();
-    const monthName = calCursor.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    document.getElementById("cal-month-title").textContent = monthName;
+    document.getElementById("cal-month-title").textContent = calCursor.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1203,15 +1897,10 @@
       const letter = h.workout.replace("Treino ", "").slice(0, 2);
       if (!workoutsByDay[h.dateISO].includes(letter)) workoutsByDay[h.dateISO].push(letter);
     });
-
     const wegovyByDay = new Set(bodyLogs.filter(b => b.wegovy).map(b => b.dateISO));
 
-    let html = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
-      .map(d => `<div class="cal-dow">${d}</div>`).join("");
-
-    for (let i = 0; i < firstDay; i++) {
-      html += `<div class="cal-cell empty"></div>`;
-    }
+    let html = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(d => `<div class="cal-dow">${d}</div>`).join("");
+    for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
 
     let monthTrainCount = 0;
     for (let day = 1; day <= daysInMonth; day++) {
@@ -1230,7 +1919,6 @@
         </div>
       `;
     }
-
     document.getElementById("cal-grid").innerHTML = html;
     document.getElementById("cal-month-summary").textContent = `${monthTrainCount} dia(s) pagos no mês`;
   }
@@ -1257,10 +1945,9 @@
     history.sort((a, b) => (b.dateISO || "").localeCompare(a.dateISO || ""));
     renderWeekStrip();
     renderCalendarPanel();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
-  // --- EVOLUÇÃO: CARGAS ---
   function renderLoadsPanel() {
     const allNames = new Set();
     Object.values(workouts).forEach(list => list.forEach(ex => allNames.add(ex.name)));
@@ -1275,22 +1962,18 @@
 
   function renderLoadChart() {
     const exName = document.getElementById("load-exercise-select").value;
-    const filtered = loads
-      .filter(l => l.exercise === exName)
-      .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+    const filtered = loads.filter(l => l.exercise === exName).sort((a, b) => a.dateISO.localeCompare(b.dateISO));
 
-    const listBox = document.getElementById("load-history-list");
-    listBox.innerHTML = filtered.length
+    document.getElementById("load-history-list").innerHTML = filtered.length
       ? filtered.slice().reverse().map(l => `
         <div class="list-item">
           <span>${formatBRDate(l.dateISO)} • ${l.sets}×${l.reps}</span>
           <strong style="color:var(--accent);">${l.load} kg</strong>
         </div>`).join("")
-      : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma carga registrada ainda para este exercício. Preencha o campo <strong>kg</strong> no card e clique em <strong>Terminar</strong>.</p>`;
+      : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma carga registrada ainda para este exercício.</p>`;
 
     const ctx = document.getElementById("loadChart").getContext("2d");
     if (loadChartInstance) loadChartInstance.destroy();
-
     loadChartInstance = new Chart(ctx, {
       type: "line",
       data: {
@@ -1317,10 +2000,8 @@
     });
   }
 
-  // --- EVOLUÇÃO: PESO, IMC & WEGOVY ---
   function toggleWegovyFields() {
-    const checked = document.getElementById("body-wegovy").checked;
-    document.getElementById("wegovy-extra").style.display = checked ? "grid" : "none";
+    document.getElementById("wegovy-extra").style.display = document.getElementById("body-wegovy").checked ? "grid" : "none";
   }
 
   async function saveBodyConfig() {
@@ -1328,14 +2009,11 @@
     const gw = parseFloat(document.getElementById("cfg-goal-weight").value);
     config.height = isNaN(h) ? "" : h;
     config.goalWeight = isNaN(gw) ? "" : gw;
-
     if (config.height > 0) {
-      bodyLogs.forEach(b => {
-        if (b.weight > 0) b.bmi = Number((b.weight / (config.height * config.height)).toFixed(2));
-      });
+      bodyLogs.forEach(b => { if (b.weight > 0) b.bmi = Number((b.weight / (config.height * config.height)).toFixed(2)); });
     }
     renderBodyPanel();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
   async function addBodyLog() {
@@ -1346,29 +2024,23 @@
     const dose = wegovy ? document.getElementById("body-dose").value : "";
     const notes = wegovy ? document.getElementById("body-notes").value.trim() : "";
 
-    if (weight === "" && !wegovy) {
-      return alert("Informe o peso (kg) ou marque a aplicação de Wegovy.");
-    }
-
+    if (weight === "" && !wegovy) return alert("Informe o peso ou marque Wegovy.");
     let bmi = "";
-    if (weight > 0 && config.height > 0) {
-      bmi = Number((weight / (config.height * config.height)).toFixed(2));
-    }
+    if (weight > 0 && config.height > 0) bmi = Number((weight / (config.height * config.height)).toFixed(2));
 
     bodyLogs.push({ id: Date.now(), dateISO, weight, bmi, wegovy, dose, notes });
     bodyLogs.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
-
     document.getElementById("body-weight").value = "";
     document.getElementById("body-notes").value = "";
     renderBodyPanel();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
   async function deleteBodyLog(id) {
     if (!confirm("Apagar este registro?")) return;
     bodyLogs = bodyLogs.filter(b => b.id !== id);
     renderBodyPanel();
-    await pushToCloud();
+    await pushGymToCloud();
   }
 
   function renderBodyPanel() {
@@ -1387,23 +2059,13 @@
     let nextDoseText = "—";
     if (latestWegovy) {
       const [y, m, d] = latestWegovy.dateISO.split("-").map(Number);
-      const next = new Date(y, m - 1, d + 7);
-      nextDoseText = next.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      nextDoseText = new Date(y, m - 1, d + 7).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     }
 
     document.getElementById("body-kpis").innerHTML = `
-      <div class="kpi-card">
-        <div class="kpi-val">${latestW ? latestW.weight + " kg" : "—"}</div>
-        <div class="kpi-lbl">Peso Atual</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-val">${latestW && latestW.bmi ? latestW.bmi : "—"}</div>
-        <div class="kpi-lbl">IMC Atual</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-val" style="color:var(--purple);">${nextDoseText}</div>
-        <div class="kpi-lbl">Próx. Wegovy</div>
-      </div>
+      <div class="kpi-card"><div class="kpi-val">${latestW ? latestW.weight + " kg" : "—"}</div><div class="kpi-lbl">Peso Atual</div></div>
+      <div class="kpi-card"><div class="kpi-val">${latestW && latestW.bmi ? latestW.bmi : "—"}</div><div class="kpi-lbl">IMC Atual</div></div>
+      <div class="kpi-card"><div class="kpi-val" style="color:var(--purple);">${nextDoseText}</div><div class="kpi-lbl">Próx. Wegovy</div></div>
     `;
 
     const goalBox = document.getElementById("goal-progress-box");
@@ -1419,13 +2081,10 @@
         </div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
       `;
-    } else {
-      goalBox.innerHTML = "";
-    }
+    } else goalBox.innerHTML = "";
 
     const ctx = document.getElementById("bodyChart").getContext("2d");
     if (bodyChartInstance) bodyChartInstance.destroy();
-
     bodyChartInstance = new Chart(ctx, {
       type: "line",
       data: {
@@ -1466,12 +2125,15 @@
     `).join("");
   }
 
-  // --- BACKUP ARQUIVO ---
+  // ==================== BACKUP GERAL ====================
   function exportBackup() {
-    const blob = new Blob([JSON.stringify({ workouts, config, history, loads, bodyLogs })], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({
+      gym: { workouts, config, history, loads, bodyLogs },
+      study: { studyCiclo, studyEdital, studyProvas, studyHistorico, studyConfig }
+    })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "backup-treinos-evolucao.json";
+    a.download = "backup-treinos-e-estudos.json";
     a.click();
   }
 
@@ -1484,14 +2146,27 @@
       reader.onload = async ev => {
         try {
           const data = JSON.parse(ev.target.result);
-          if (data.workouts) workouts = data.workouts;
-          if (data.config) config = data.config;
-          if (data.history) history = data.history;
-          if (data.loads) loads = data.loads;
-          if (data.bodyLogs) bodyLogs = data.bodyLogs;
-          render();
-          await pushToCloud();
-          alert("Backup restaurado!");
+          if (data.gym) {
+            if (data.gym.workouts) workouts = data.gym.workouts;
+            if (data.gym.config) config = data.gym.config;
+            if (data.gym.history) history = data.gym.history;
+            if (data.gym.loads) loads = data.gym.loads;
+            if (data.gym.bodyLogs) bodyLogs = data.gym.bodyLogs;
+          } else if (data.workouts) {
+            workouts = data.workouts;
+          }
+          if (data.study) {
+            if (data.study.studyCiclo) studyCiclo = data.study.studyCiclo;
+            if (data.study.studyEdital) studyEdital = data.study.studyEdital;
+            if (data.study.studyProvas) studyProvas = data.study.studyProvas;
+            if (data.study.studyHistorico) studyHistorico = data.study.studyHistorico;
+            if (data.study.studyConfig) studyConfig = data.study.studyConfig;
+          }
+          saveLocalAll();
+          switchAppMode(appMode);
+          await pushGymToCloud();
+          await pushStudyToCloud();
+          alert("Backup geral restaurado!");
         } catch { alert("Arquivo inválido."); }
       };
       reader.readAsText(e.target.files[0]);
@@ -1499,10 +2174,9 @@
     input.click();
   }
 
-  // --- RENDER PRINCIPAL ---
+  // ==================== RENDER TREINOS ====================
   function render() {
     renderWeekStrip();
-
     document.getElementById("tabs").innerHTML = Object.keys(workouts).map(tab => `
       <button class="tab ${tab === currentTab ? "active" : ""}" onclick="currentTab='${tab}'; render();">${tab}</button>
     `).join("");
@@ -1538,7 +2212,6 @@
                 </button>
               `).join("")}
             </div>
-
             <div class="load-box">
               <label>Carga</label>
               <input type="number" step="0.5" placeholder="0" value="${ex.lastLoad !== undefined ? ex.lastLoad : ""}" onchange="updateExerciseLoad(${idx}, this.value)" />
@@ -1557,8 +2230,10 @@
     }).join("");
   }
 
-  render();
-  if (syncUrl) pullFromCloud(false);
+  // ==================== INICIALIZAÇÃO ====================
+  switchAppMode(appMode);
+  if (syncUrlGym) pullGymFromCloud(false);
+  if (syncUrlStudy) pullStudyFromCloud(false);
 </script>
 </body>
 </html>
