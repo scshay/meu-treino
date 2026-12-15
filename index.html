@@ -12,7 +12,7 @@
   <title>Treinos & Estudos SP-Águas</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "4.2";
+    const APP_VERSION = "4.3";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -343,6 +343,13 @@
     .hbar-fill-good { height: 100%; background: var(--primary); border-radius: 999px; }
     .hbar-fill-ok { height: 100%; background: var(--warning); border-radius: 999px; }
 
+
+    .badge-fig {
+      font-size: 0.72rem; background: rgba(245, 158, 11, 0.16); color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.45); padding: 4px 8px; border-radius: 7px;
+      font-weight: 700; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -421,7 +428,7 @@
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup Geral</button>
   </div>
   <div class="version-footer">
-    <span>Versão 4.2 • Jornada Acumulada + Simulados FGV</span>
+    <span>Versão 4.3 • Edital + Simulados FGV em Lote</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
@@ -438,6 +445,33 @@
   </div>
 </div>
 
+<!-- Modal Cadastrar Edital PDF via Agente Gemini -->
+<div class="modal-backdrop" id="edital-import-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">📑 Cadastrar Edital (PDF)</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('edital-import-modal')">Fechar</button>
+    </div>
+    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px; line-height:1.45;">
+      O agente isola estritamente o <strong>Cargo Alvo</strong> no edital, extrai o total de questões objetivas e salva os assuntos na aba <strong>Editais_Contexto</strong>.
+    </p>
+    <div class="field">
+      <label>Nome do Concurso</label>
+      <input type="text" id="imp-ed-concurso" placeholder="Ex: ALEGO 01/2025 ou SP-Águas 2026" />
+    </div>
+    <div class="field">
+      <label>Cargo Alvo (para filtrar quando houver vários cargos)</label>
+      <input type="text" id="imp-ed-cargo" placeholder="Ex: Analista Legislativo - Analista de Ciência de Dados" />
+    </div>
+    <div class="field">
+      <label>PDF do Edital Completo</label>
+      <input type="file" id="imp-ed-pdf" accept="application/pdf,.pdf" />
+    </div>
+    <div id="imp-ed-status" style="display:none; font-size:0.8rem; margin:8px 0; line-height:1.4;"></div>
+    <button class="btn btn-accent" id="btn-run-edital-agent" style="width:100%; margin-top:6px;" onclick="runEditalImportAgent()">🚀 Extrair Estrutura do Edital</button>
+  </div>
+</div>
+
 <!-- Modal Importar Prova PDF via Agente Gemini -->
 <div class="modal-backdrop" id="pdf-import-modal">
   <div class="modal">
@@ -446,12 +480,16 @@
       <button class="btn btn-sm btn-outline" onclick="closeModal('pdf-import-modal')">Fechar</button>
     </div>
     <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px; line-height:1.45;">
-      O agente lê o PDF da prova, cruza com o gabarito, classifica cada questão nos tópicos da sua aba <strong>Checklist_Edital</strong> e salva no <strong>Banco_Questoes</strong>.
+      Selecione o edital cadastrado para guiar a contagem exata de questões, filtrar o cargo no gabarito e classificar todos os assuntos.
     </p>
+    <div class="field">
+      <label>Edital de Referência (Contexto & Cargo Alvo)</label>
+      <select id="imp-sim-edital"></select>
+    </div>
     <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
       <div class="field">
         <label>Nome do Simulado / Caderno</label>
-        <input type="text" id="imp-sim-nome" placeholder="Ex: ALEGO 2025 - Tipo 1" />
+        <input type="text" id="imp-sim-nome" placeholder="Ex: ALEGO 1/2025 - Tipo 1" />
       </div>
       <div class="field">
         <label>Banca</label>
@@ -948,6 +986,7 @@
   let studyProvas = JSON.parse(localStorage.getItem("my_study_provas_v1")) || DEFAULT_PROVAS;
   let studyHistorico = JSON.parse(localStorage.getItem("my_study_historico_v1")) || [];
   let studyConfig = JSON.parse(localStorage.getItem("my_study_config_v1")) || { dataProva: "2027-01-31", metaHorasSemana: 17.5, nomeConcurso: "SP-Águas", startDate: "" };
+  let editaisContexto = JSON.parse(localStorage.getItem("my_study_editais_ctx_v1")) || [];
   let bancoQuestoes = JSON.parse(localStorage.getItem("my_study_questoes_v1")) || [];
   let logRespostas = JSON.parse(localStorage.getItem("my_study_logs_respostas_v1")) || [];
   let syncUrlStudy = localStorage.getItem("my_study_sync_url") || "";
@@ -1029,6 +1068,7 @@
     localStorage.setItem("my_study_provas_v1", JSON.stringify(studyProvas));
     localStorage.setItem("my_study_historico_v1", JSON.stringify(studyHistorico));
     localStorage.setItem("my_study_config_v1", JSON.stringify(studyConfig));
+    localStorage.setItem("my_study_editais_ctx_v1", JSON.stringify(editaisContexto));
     localStorage.setItem("my_study_questoes_v1", JSON.stringify(bancoQuestoes));
     localStorage.setItem("my_study_logs_respostas_v1", JSON.stringify(logRespostas));
   }
@@ -1127,12 +1167,13 @@
     try {
       const res = await fetch(syncUrlStudy);
       const data = await res.json();
-      if (data && (data.edital || data.ciclo || data.questoes)) {
+      if (data && (data.edital || data.ciclo || data.questoes || data.editais)) {
         if (data.ciclo && data.ciclo.length) studyCiclo = data.ciclo;
         if (data.edital && data.edital.length) studyEdital = data.edital;
         if (data.provas && data.provas.length) studyProvas = data.provas;
         if (data.historico) studyHistorico = data.historico;
         if (data.config) studyConfig = { ...studyConfig, ...data.config };
+        if (Array.isArray(data.editais)) editaisContexto = data.editais;
         if (Array.isArray(data.questoes)) bancoQuestoes = data.questoes;
         if (Array.isArray(data.logs)) logRespostas = data.logs;
         saveLocalAll();
@@ -1307,11 +1348,95 @@
 
 
   // ==================== MÓDULO SIMULADOS & PAINEL DE ERROS ====================
+  function openEditalImportModal() {
+    if (!syncUrlStudy) {
+      alert("Configure primeiro a URL da planilha Estudos_SP_Aguas no botão 'Nuvem' no topo.");
+      return openSyncModal();
+    }
+    document.getElementById("imp-ed-concurso").value = "";
+    document.getElementById("imp-ed-cargo").value = "";
+    document.getElementById("imp-ed-pdf").value = "";
+    document.getElementById("imp-ed-status").style.display = "none";
+    document.getElementById("edital-import-modal").classList.add("open");
+  }
+
+  async function runEditalImportAgent() {
+    const concurso = document.getElementById("imp-ed-concurso").value.trim();
+    const cargo = document.getElementById("imp-ed-cargo").value.trim();
+    const fileEdital = document.getElementById("imp-ed-pdf").files[0];
+
+    if (!concurso || !cargo || !fileEdital) {
+      return alert("Preencha o Concurso, o Cargo Alvo e selecione o PDF do Edital.");
+    }
+
+    const btn = document.getElementById("btn-run-edital-agent");
+    const msg = document.getElementById("imp-ed-status");
+    btn.disabled = true;
+    btn.textContent = "⏳ Extraindo edital e filtrando cargo...";
+    msg.style.display = "block";
+    msg.style.color = "var(--accent)";
+    msg.textContent = "Lendo PDF do edital e isolando as matérias do cargo escolhido...";
+
+    try {
+      const payload = {
+        action: "importar_edital",
+        concurso,
+        cargo,
+        pdfEditalBase64: await fileToBase64(fileEdital)
+      };
+
+      const res = await fetch(syncUrlStudy, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await res.json();
+      if (result && result.ok) {
+        msg.style.color = "var(--primary)";
+        msg.textContent = `✓ Edital cadastrado! Cargo: ${result.cargoEncontrado} (${result.totalQuestoes} questões previstas, ${result.totalTopicos} eixos).`;
+        await pullStudyFromCloud(false);
+        setTimeout(() => closeModal("edital-import-modal"), 1600);
+      } else {
+        throw new Error((result && result.error) || "Erro desconhecido ao processar edital.");
+      }
+    } catch (err) {
+      msg.style.color = "var(--danger)";
+      msg.textContent = "Erro ao importar edital: " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🚀 Extrair Estrutura do Edital";
+    }
+  }
+
+  function getUniqueEditaisList() {
+    const map = {};
+    editaisContexto.forEach(row => {
+      const id = String(row.ID_Edital || "");
+      if (!id) return;
+      if (!map[id]) {
+        map[id] = {
+          id,
+          concurso: row.Concurso || id,
+          cargo: row.Cargo || "",
+          totalQuestoes: Number(row.Total_Questoes) || 70
+        };
+      }
+    });
+    return Object.values(map);
+  }
+
   function openPdfImportModal() {
     if (!syncUrlStudy) {
       alert("Configure primeiro a URL da planilha Estudos_SP_Aguas no botão 'Nuvem' no topo.");
       return openSyncModal();
     }
+    const sel = document.getElementById("imp-sim-edital");
+    const editaisList = getUniqueEditaisList();
+    sel.innerHTML = `
+      <option value="">Usar Checklist_Edital padrão (SP-Águas • 70q)</option>
+      ${editaisList.map(e => `<option value="${e.id}">${e.concurso} — ${e.cargo} (${e.totalQuestoes}q)</option>`).join("")}
+    `;
     document.getElementById("imp-sim-nome").value = "";
     document.getElementById("imp-pdf-prova").value = "";
     document.getElementById("imp-pdf-gabarito").value = "";
@@ -1331,6 +1456,7 @@
   async function runPdfImportAgent() {
     const fileProva = document.getElementById("imp-pdf-prova").files[0];
     const fileGabarito = document.getElementById("imp-pdf-gabarito").files[0];
+    const idEdital = document.getElementById("imp-sim-edital").value;
     const nomeSimulado = document.getElementById("imp-sim-nome").value.trim() || `Prova_FGV_${todayISO()}`;
     const banca = document.getElementById("imp-sim-banca").value.trim() || "FGV";
 
@@ -1339,14 +1465,15 @@
     const btn = document.getElementById("btn-run-pdf-agent");
     const msg = document.getElementById("imp-status-msg");
     btn.disabled = true;
-    btn.textContent = "⏳ Agente lendo PDF e classificando...";
+    btn.textContent = "⏳ Extraindo questões em lotes...";
     msg.style.display = "block";
     msg.style.color = "var(--accent)";
-    msg.textContent = "Enviando PDF para o Gemini via Apps Script (pode levar 20–40 segundos para provas completas)...";
+    msg.textContent = "Extraindo em lotes (Bloco 1 e Bloco 2) e cruzando gabarito do cargo alvo. Aguarde ~40–60s...";
 
     try {
       const payload = {
         action: "importar_pdf",
+        idEdital,
         nomeSimulado,
         banca,
         pdfProvaBase64: await fileToBase64(fileProva),
@@ -1365,7 +1492,7 @@
         msg.textContent = `✓ Sucesso! ${result.totalImportadas} questões extraídas e salvas em Banco_Questoes.`;
         await pullStudyFromCloud(false);
         simFilterSimulado = nomeSimulado;
-        setTimeout(() => closeModal("pdf-import-modal"), 1200);
+        setTimeout(() => closeModal("pdf-import-modal"), 1400);
       } else {
         throw new Error((result && result.error) || "Erro desconhecido no Apps Script.");
       }
@@ -1592,7 +1719,8 @@
                   : `<span class="badge-err">✕ Errou (Gabarito: ${gabarito})</span>`) : ""}
               </div>
 
-              <div style="font-size:0.9rem; line-height:1.5; margin-bottom:12px; white-space:pre-line;">${q.Enunciado}</div>
+              ${String(q.Enunciado || "").includes("Ver figura/gráfico") ? `<div class="badge-fig">📊 Esta questão contém figura/gráfico — consulte o PDF original ao lado</div>` : ""}
+              <div style="font-size:0.9rem; line-height:1.5; margin-bottom:12px; white-space:pre-line;">${String(q.Enunciado || "").replace("[📊 Ver figura/gráfico no PDF original]", "").trim()}</div>
 
               <div style="display:flex; flex-direction:column; gap:7px;">
                 ${opts.map(o => {
@@ -1671,7 +1799,10 @@
             <strong style="font-size:0.95rem;">🎯 Central de Simulados FGV</strong>
             <div style="font-size:0.75rem; color:var(--muted);">${bancoQuestoes.length} questões cadastradas • ${simuladosUnicos.length} caderno(s)</div>
           </div>
-          <button class="btn btn-sm btn-accent" onclick="openPdfImportModal()">+ Importar Prova (PDF)</button>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" onclick="openEditalImportModal()">📑 + Edital (PDF)</button>
+            <button class="btn btn-sm btn-accent" onclick="openPdfImportModal()">📄 + Prova (PDF)</button>
+          </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -2920,7 +3051,7 @@
   function exportBackup() {
     const blob = new Blob([JSON.stringify({
       gym: { workouts, config, history, loads, bodyLogs },
-      study: { studyCiclo, studyEdital, studyProvas, studyHistorico, studyConfig, bancoQuestoes, logRespostas }
+      study: { studyCiclo, studyEdital, studyProvas, studyHistorico, studyConfig, editaisContexto, bancoQuestoes, logRespostas }
     })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -2952,6 +3083,7 @@
             if (data.study.studyProvas) studyProvas = data.study.studyProvas;
             if (data.study.studyHistorico) studyHistorico = data.study.studyHistorico;
             if (data.study.studyConfig) studyConfig = data.study.studyConfig;
+            if (data.study.editaisContexto) editaisContexto = data.study.editaisContexto;
             if (data.study.bancoQuestoes) bancoQuestoes = data.study.bancoQuestoes;
             if (data.study.logRespostas) logRespostas = data.study.logRespostas;
           }
