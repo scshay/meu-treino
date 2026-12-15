@@ -12,7 +12,7 @@
   <title>Treinos & Estudos SP-Águas</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "4.0";
+    const APP_VERSION = "4.1";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -241,9 +241,11 @@
 
     /* KPIs */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (min-width: 520px) { .kpi-grid-4 { grid-template-columns: repeat(4, 1fr); } }
     .kpi-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
-    .kpi-val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
-    .kpi-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .kpi-val { font-size: 1.12rem; font-weight: 800; color: var(--accent); }
+    .kpi-lbl { font-size: 0.71rem; color: var(--muted); margin-top: 2px; }
 
     .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: 0.3s; }
@@ -364,7 +366,7 @@
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup Geral</button>
   </div>
   <div class="version-footer">
-    <span>Versão 4.0 • Treinos & Concurso SP-Águas</span>
+    <span>Versão 4.1 • Jornada Acumulada desde Início</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
@@ -504,10 +506,10 @@
     </div>
 
     <div class="help-card">
-      <h4>🔀 Dois Modos no Mesmo Link (Planilhas Separadas)</h4>
+      <h4>📅 Data de Início Independente (Treinos vs. Estudos)</h4>
       <ul>
-        <li>Use o seletor no topo para alternar entre <strong>🏋️ Treinos</strong> e <strong>📚 Estudos SP-Águas</strong>.</li>
-        <li>Cada modo sincroniza com sua própria planilha do Google Sheets (configure as duas URLs em <strong>☁️ Nuvem</strong>).</li>
+        <li>Você pode definir datas de início diferentes para a academia (em <strong>📊 Evolução &gt; Tá Pago &amp; Meta</strong>) e para o concurso (em <strong>📚 Estudos &gt; 📈 Desempenho</strong>).</li>
+        <li>O app contabiliza automaticamente os dias corridos, semanas totais desde o Dia 1, o volume acumulado a partir da data escolhida e a média semanal real.</li>
       </ul>
     </div>
 
@@ -522,9 +524,8 @@
     <div class="help-card">
       <h4>📚 Modo Estudos SP-Águas</h4>
       <ul>
-        <li><strong>Cronômetro de Horas Líquidas:</strong> Aperte <em>Estudar</em> para contar o tempo líquido. Ao clicar em <em>Registrar Sessão</em>, os minutos cronometrados já vêm preenchidos automaticamente e você pode anotar também o total de questões FGV e acertos.</li>
-        <li><strong>Ciclo Semanal:</strong> Destaca automaticamente o dia de hoje (com folgas programadas na Quarta e Domingo) e soma suas horas na semana contra a meta de <strong>17,5h</strong>.</li>
-        <li><strong>Edital & Provas FGV:</strong> Altere o status de cada tópico do edital ou prova FGV em 1 toque — tudo salva automaticamente na planilha <em>Estudos_SP_Aguas</em>.</li>
+        <li><strong>Cronômetro de Horas Líquidas:</strong> Aperte <em>Estudar</em> para contar o tempo líquido. Ao clicar em <em>Registrar Sessão</em>, os minutos cronometrados já vêm preenchidos e você pode anotar também o total de questões FGV e acertos.</li>
+        <li><strong>Ciclo Semanal & Edital:</strong> Destaca automaticamente o dia de hoje (com folgas na Quarta e Domingo) e atualiza o % concluído do edital na planilha <em>Estudos_SP_Aguas</em>.</li>
       </ul>
     </div>
 
@@ -553,21 +554,26 @@
     </div>
 
     <div id="evo-panel-calendar">
+      <!-- Data de Início + Meta Semanal -->
       <div class="box-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <strong style="font-size:0.9rem;">Meta de Treinos por Semana</strong>
-            <div style="font-size:0.76rem; color:var(--muted);">Defina quantos dias quer treinar na semana</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end;">
+          <div class="field" style="margin:0;">
+            <label>🗓️ Data de Início dos Treinos</label>
+            <input type="date" id="gym-start-date" onchange="updateGymStartDate()" />
           </div>
-          <select id="weekly-goal-select" onchange="updateWeeklyGoal()" style="padding:6px 10px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-weight:700;">
-            <option value="2">2x / semana</option>
-            <option value="3">3x / semana</option>
-            <option value="4">4x / semana</option>
-            <option value="5">5x / semana</option>
-            <option value="6">6x / semana</option>
-            <option value="7">7x / semana</option>
-          </select>
+          <div class="field" style="margin:0;">
+            <label>🎯 Meta Semanal</label>
+            <select id="weekly-goal-select" onchange="updateWeeklyGoal()">
+              <option value="2">2x / semana</option>
+              <option value="3">3x / semana</option>
+              <option value="4">4x / semana</option>
+              <option value="5">5x / semana</option>
+              <option value="6">6x / semana</option>
+              <option value="7">7x / semana</option>
+            </select>
+          </div>
         </div>
+        <div id="gym-journey-kpis" style="margin-top:12px;"></div>
         <div id="weekly-status-detail" style="margin-top:10px;"></div>
       </div>
 
@@ -842,7 +848,7 @@
 
   // Estado Treinos
   let workouts = JSON.parse(localStorage.getItem("my_workouts_v1")) || DEFAULT_DATA;
-  let config = JSON.parse(localStorage.getItem("my_workout_config_v1")) || { height: "", goalWeight: "", weeklyGoal: 4 };
+  let config = JSON.parse(localStorage.getItem("my_workout_config_v1")) || { height: "", goalWeight: "", weeklyGoal: 4, startDate: "" };
   let history = JSON.parse(localStorage.getItem("my_workout_history_v1")) || [];
   let loads = JSON.parse(localStorage.getItem("my_workout_loads_v1")) || [];
   let bodyLogs = JSON.parse(localStorage.getItem("my_workout_body_v1")) || [];
@@ -853,7 +859,7 @@
   let studyEdital = JSON.parse(localStorage.getItem("my_study_edital_v1")) || DEFAULT_EDITAL;
   let studyProvas = JSON.parse(localStorage.getItem("my_study_provas_v1")) || DEFAULT_PROVAS;
   let studyHistorico = JSON.parse(localStorage.getItem("my_study_historico_v1")) || [];
-  let studyConfig = JSON.parse(localStorage.getItem("my_study_config_v1")) || { dataProva: "2027-01-31", metaHorasSemana: 17.5, nomeConcurso: "SP-Águas" };
+  let studyConfig = JSON.parse(localStorage.getItem("my_study_config_v1")) || { dataProva: "2027-01-31", metaHorasSemana: 17.5, nomeConcurso: "SP-Águas", startDate: "" };
   let syncUrlStudy = localStorage.getItem("my_study_sync_url") || "";
 
   let currentTab = Object.keys(workouts)[0];
@@ -884,6 +890,18 @@
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
     return `${d}/${m}/${y}`;
+  }
+
+  // Cálculo de jornada acumulada desde a data de início
+  function calcJourneyStats(startDateISO) {
+    const today = todayISO();
+    const start = startDateISO || today;
+    const dStart = new Date(start + "T00:00:00");
+    const dNow = new Date(today + "T00:00:00");
+    const diffMs = dNow - dStart;
+    const totalDays = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1);
+    const totalWeeks = Math.max(1, Number((totalDays / 7).toFixed(1)));
+    return { start, totalDays, totalWeeks };
   }
 
   async function forceAppUpdate() {
@@ -1120,7 +1138,6 @@
     const today = todayISO();
     const weekISOs = new Set(weekDays.map(d => d.iso));
 
-    // Soma minutos líquidos da semana atual
     let minsThisWeek = 0;
     const studiedDays = new Set();
     studyHistorico.forEach(h => {
@@ -1133,9 +1150,12 @@
     const hoursDone = (minsThisWeek / 60).toFixed(1);
     const goalHours = Number(studyConfig.metaHorasSemana) || 17.5;
 
-    // Dias até a prova
     const examDate = new Date((studyConfig.dataProva || "2027-01-31") + "T08:00:00");
     const diffDays = Math.max(0, Math.ceil((examDate - new Date()) / (1000 * 60 * 60 * 24)));
+
+    const journeyBadge = studyConfig.startDate
+      ? `<span class="badge-fav">Dia ${calcJourneyStats(studyConfig.startDate).totalDays}</span>`
+      : "";
 
     const pills = weekDays.map(d => {
       const isDone = studiedDays.has(d.iso);
@@ -1146,7 +1166,8 @@
 
     document.getElementById("study-week-strip").innerHTML = `
       <div class="week-days">${pills}</div>
-      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+        ${journeyBadge}
         <span class="study-badge">${hoursDone}h / ${goalHours}h sem</span>
         <span class="ta-pago-badge">⏳ ${diffDays}d p/ prova</span>
       </div>
@@ -1164,6 +1185,12 @@
   function renderStudyAll() {
     renderStudyWeekStrip();
     renderStudyContent();
+  }
+
+  async function updateStudyStartDate() {
+    studyConfig.startDate = document.getElementById("study-start-date").value;
+    renderStudyAll();
+    await pushStudyToCloud();
   }
 
   function renderStudyContent() {
@@ -1284,17 +1311,40 @@
     }
 
     if (currentStudyTab === "stats") {
-      const totalMins = studyHistorico.reduce((acc, h) => acc + (Number(h.minutos) || 0), 0);
+      const startISO = studyConfig.startDate || "";
+      const validLogs = startISO ? studyHistorico.filter(h => (h.dateISO || "") >= startISO) : studyHistorico;
+
+      const totalMins = validLogs.reduce((acc, h) => acc + (Number(h.minutos) || 0), 0);
       const totalHours = (totalMins / 60).toFixed(1);
-      const totalQ = studyHistorico.reduce((acc, h) => acc + (Number(h.questoesTotal) || 0), 0);
-      const totalAcertos = studyHistorico.reduce((acc, h) => acc + (Number(h.questoesAcertos) || 0), 0);
+      const totalQ = validLogs.reduce((acc, h) => acc + (Number(h.questoesTotal) || 0), 0);
+      const totalAcertos = validLogs.reduce((acc, h) => acc + (Number(h.questoesAcertos) || 0), 0);
       const accPct = totalQ > 0 ? Math.round((totalAcertos / totalQ) * 100) + "%" : "—";
 
+      const journey = calcJourneyStats(startISO);
+      const avgWeeklyHours = startISO ? (Number(totalHours) / journey.totalWeeks).toFixed(1) + "h/sem" : "—";
+
       box.innerHTML = `
-        <div class="kpi-grid">
+        <!-- Data de Início dos Estudos -->
+        <div class="box-panel" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong style="font-size:0.88rem;">🗓️ Data de Início dos Estudos</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">Contabiliza sua jornada acumulada desde o Dia 1</div>
+            </div>
+            <input type="date" id="study-start-date" value="${startISO}" onchange="updateStudyStartDate()" style="padding:7px 10px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-weight:700;" />
+          </div>
+          ${startISO ? `
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.8rem; flex-wrap:wrap; gap:6px;">
+              <span>Jornada: <strong style="color:var(--accent);">${journey.totalDays} dias</strong> (${journey.totalWeeks} semanas)</span>
+              <span>Ritmo real: <strong style="color:var(--primary);">${avgWeeklyHours}</strong> (Meta: ${studyConfig.metaHorasSemana}h)</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="kpi-grid-4">
           <div class="kpi-card">
             <div class="kpi-val">${totalHours}h</div>
-            <div class="kpi-lbl">Horas Líquidas</div>
+            <div class="kpi-lbl">Horas Acumuladas</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-val">${totalQ}</div>
@@ -1304,15 +1354,19 @@
             <div class="kpi-val" style="color:var(--primary);">${accPct}</div>
             <div class="kpi-lbl">Taxa de Acerto</div>
           </div>
+          <div class="kpi-card">
+            <div class="kpi-val" style="color:var(--warning);">${startISO ? journey.totalDays + "d" : validLogs.length}</div>
+            <div class="kpi-lbl">${startISO ? "Dias de Jornada" : "Sessões"}</div>
+          </div>
         </div>
 
         <div class="chart-wrap">
           <canvas id="studyChart"></canvas>
         </div>
 
-        <div style="font-weight:700; font-size:0.9rem;">Histórico de Sessões</div>
-        ${studyHistorico.length ? studyHistorico.slice().reverse().map((h, revIdx) => {
-          const realIdx = studyHistorico.length - 1 - revIdx;
+        <div style="font-weight:700; font-size:0.9rem;">Histórico de Sessões ${startISO ? `(desde ${formatBRDate(startISO)})` : ""}</div>
+        ${validLogs.length ? validLogs.slice().reverse().map(h => {
+          const realIdx = studyHistorico.findIndex(x => x.id === h.id);
           const qText = h.questoesTotal > 0 ? ` • ${h.questoesAcertos}/${h.questoesTotal} questões (${Math.round((h.questoesAcertos/h.questoesTotal)*100)}%)` : "";
           return `
             <div class="list-item">
@@ -1324,18 +1378,18 @@
               <button class="btn btn-sm btn-danger" onclick="deleteStudyLog(${realIdx})">Apagar</button>
             </div>
           `;
-        }).join("") : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma sessão registrada ainda. Clique em <strong>✓ Registrar Sessão</strong> no topo.</p>`}
+        }).join("") : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma sessão registrada ainda neste período. Clique em <strong>✓ Registrar Sessão</strong> no topo.</p>`}
       `;
 
-      renderStudyChart();
+      renderStudyChart(validLogs);
     }
   }
 
-  function renderStudyChart() {
+  function renderStudyChart(logsList) {
     const canvas = document.getElementById("studyChart");
     if (!canvas) return;
     const byDisc = {};
-    studyHistorico.forEach(h => {
+    (logsList || studyHistorico).forEach(h => {
       const k = h.disciplina || "Geral";
       byDisc[k] = (byDisc[k] || 0) + (Number(h.minutos) || 0) / 60;
     });
@@ -1348,7 +1402,7 @@
       data: {
         labels: labels.length ? labels : ["Sem registros"],
         datasets: [{
-          label: "Horas Líquidas por Eixo",
+          label: "Horas Líquidas Acumuladas por Eixo",
           data: values.length ? values : [0],
           backgroundColor: "#38bdf8",
           borderRadius: 6
@@ -1404,7 +1458,6 @@
       obs
     });
 
-    // Zera cronômetro de estudo após registrar
     studyRunning = false;
     studySeconds = 0;
     document.getElementById("study-clock").textContent = "00:00:00";
@@ -1824,6 +1877,10 @@
     const goal = Number(config.weeklyGoal) || 4;
     const goalHit = doneThisWeek >= goal;
 
+    const journeyBadge = config.startDate
+      ? `<span class="badge-block">Dia ${calcJourneyStats(config.startDate).totalDays}</span>`
+      : "";
+
     const pills = weekDays.map(d => {
       const isDone = trainedSet.has(d.iso);
       const isToday = d.iso === today;
@@ -1832,8 +1889,11 @@
 
     document.getElementById("week-strip").innerHTML = `
       <div class="week-days">${pills}</div>
-      <div class="ta-pago-badge">
-        ${goalHit ? `🔥 ${doneThisWeek}/${goal} — TÁ PAGO!` : `🎯 ${doneThisWeek}/${goal} na semana`}
+      <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+        ${journeyBadge}
+        <div class="ta-pago-badge">
+          ${goalHit ? `🔥 ${doneThisWeek}/${goal} — TÁ PAGO!` : `🎯 ${doneThisWeek}/${goal} na semana`}
+        </div>
       </div>
     `;
   }
@@ -1860,13 +1920,50 @@
     await pushGymToCloud();
   }
 
+  async function updateGymStartDate() {
+    config.startDate = document.getElementById("gym-start-date").value;
+    renderWeekStrip();
+    renderCalendarPanel();
+    await pushGymToCloud();
+  }
+
   function renderCalendarPanel() {
     const goal = Number(config.weeklyGoal) || 4;
+    const startISO = config.startDate || "";
     document.getElementById("weekly-goal-select").value = String(goal);
+    document.getElementById("gym-start-date").value = startISO;
+
     const weekDays = getCurrentWeekDates();
     const trainedSet = new Set(history.map(h => h.dateISO));
     const doneThisWeek = weekDays.filter(d => trainedSet.has(d.iso)).length;
     const pct = Math.min(100, Math.round((doneThisWeek / goal) * 100));
+
+    // Resumo acumulado desde a Data de Início
+    const journeyBox = document.getElementById("gym-journey-kpis");
+    if (startISO) {
+      const journey = calcJourneyStats(startISO);
+      const validHistory = history.filter(h => (h.dateISO || "") >= startISO);
+      const uniqueDaysTrained = new Set(validHistory.map(h => h.dateISO)).size;
+      const avgPerWeek = (uniqueDaysTrained / journey.totalWeeks).toFixed(1);
+      journeyBox.innerHTML = `
+        <div class="kpi-grid" style="margin-bottom:0;">
+          <div class="kpi-card">
+            <div class="kpi-val">${uniqueDaysTrained}</div>
+            <div class="kpi-lbl">Treinos desde Início</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">${journey.totalDays}d</div>
+            <div class="kpi-lbl">${journey.totalWeeks} semanas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val" style="color:var(--primary);">${avgPerWeek}x</div>
+            <div class="kpi-lbl">Média / Semana</div>
+          </div>
+        </div>
+      `;
+    } else {
+      journeyBox.innerHTML = `<div style="font-size:0.76rem; color:var(--muted);">Defina a data acima para acompanhar seus treinos acumulados desde o Dia 1.</div>`;
+    }
 
     document.getElementById("weekly-status-detail").innerHTML = `
       <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
@@ -1962,7 +2059,10 @@
 
   function renderLoadChart() {
     const exName = document.getElementById("load-exercise-select").value;
-    const filtered = loads.filter(l => l.exercise === exName).sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+    const startISO = config.startDate || "";
+    const filtered = loads
+      .filter(l => l.exercise === exName && (!startISO || l.dateISO >= startISO))
+      .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
 
     document.getElementById("load-history-list").innerHTML = filtered.length
       ? filtered.slice().reverse().map(l => `
