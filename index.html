@@ -9,9 +9,10 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Meus Treinos</title>
+  <title>Meus Treinos & Evolução</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "2.3";
+    const APP_VERSION = "3.1";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -31,6 +32,7 @@
       --card-done: #132a24;
       --primary: #10b981;
       --accent: #38bdf8;
+      --purple: #a855f7;
       --danger: #ef4444;
       --warning: #f59e0b;
       --text: #f8fafc;
@@ -45,33 +47,53 @@
     header {
       position: sticky; top: 0; z-index: 50;
       background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border); padding: 12px 16px;
+      border-bottom: 1px solid var(--border); padding: 10px 14px;
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
     .workout-timer {
       display: flex; align-items: center; gap: 8px;
-      background: var(--card); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
     }
-    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1rem; color: var(--accent); }
+    .workout-timer span { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.98rem; color: var(--accent); }
     .btn {
       border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer;
       font-size: 0.82rem; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       text-decoration: none;
     }
     .btn-primary { background: var(--primary); color: #052e16; }
+    .btn-accent { background: var(--accent); color: #082f49; }
+    .btn-purple { background: var(--purple); color: #faf5ff; }
     .btn-danger { background: var(--danger); color: white; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-sm { padding: 6px 9px; font-size: 0.78rem; }
+    .btn-sm { padding: 6px 9px; font-size: 0.76rem; }
 
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
     .sync-dot.ok { background: var(--primary); }
     .sync-dot.loading { background: var(--warning); }
 
+    /* Barra Rápida "Tá Pago" da Semana */
+    .week-strip {
+      margin-top: 10px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .week-days { display: flex; gap: 4px; }
+    .day-pill {
+      width: 28px; height: 28px; border-radius: 7px; font-size: 0.7rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      background: #0f172a; border: 1px solid var(--border); color: var(--muted);
+    }
+    .day-pill.done { background: var(--primary); color: #052e16; border-color: var(--primary); }
+    .day-pill.today { border-color: var(--accent); }
+    .ta-pago-badge {
+      font-size: 0.75rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
     /* Abas de Treino */
-    .tabs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; }
+    .tabs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
     .tab {
-      flex: 1; padding: 10px; border-radius: 8px; background: var(--card); color: var(--muted);
-      border: 1px solid var(--border); font-weight: 700; cursor: pointer; text-align: center;
+      flex: 1; padding: 9px; border-radius: 8px; background: var(--card); color: var(--muted);
+      border: 1px solid var(--border); font-weight: 700; cursor: pointer; text-align: center; font-size: 0.88rem;
     }
     .tab.active { background: var(--primary); color: #052e16; border-color: var(--primary); }
 
@@ -86,7 +108,7 @@
     .rest-time { font-size: 1.5rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 
     /* Lista de Exercícios */
-    .container { padding: 16px; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .container { padding: 14px; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .ex-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
       transition: 0.2s;
@@ -105,18 +127,33 @@
     .ex-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .ex-meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 
+    /* Carga + Séries */
+    .sets-load-row {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px;
+    }
+    .sets-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .set-btn {
+      width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.88rem;
+    }
+    .set-btn.done { background: var(--primary); color: #052e16; border-color: var(--primary); }
+
+    .load-box {
+      display: flex; align-items: center; gap: 6px; background: #0f172a;
+      border: 1px solid var(--border); border-radius: 10px; padding: 5px 9px;
+    }
+    .load-box label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .load-box input {
+      width: 58px; background: transparent; border: none; color: var(--accent);
+      font-weight: 800; font-size: 0.95rem; text-align: right; outline: none;
+    }
+    .load-box span { font-size: 0.78rem; color: var(--muted); }
+
     .ex-timer-row {
       display: flex; align-items: center; justify-content: space-between;
       margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
     }
     .ex-clock { font-variant-numeric: tabular-nums; font-size: 0.88rem; color: var(--warning); font-weight: 600; }
-
-    .sets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .set-btn {
-      width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.9rem;
-    }
-    .set-btn.done { background: var(--primary); color: #052e16; border-color: var(--primary); }
 
     /* Modal */
     .modal-backdrop {
@@ -126,17 +163,51 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      width: 100%; max-width: 500px; max-height: 94vh; overflow-y: auto; padding: 16px;
+      width: 100%; max-width: 520px; max-height: 94vh; overflow-y: auto; padding: 16px;
     }
-    .modal.modal-lg { max-width: 780px; }
+    .modal.modal-lg { max-width: 820px; }
     .modal h3 { margin-bottom: 12px; font-size: 1.08rem; }
+
+    /* Sub-abas Evolução */
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .sub-tab {
+      flex: 1; padding: 8px 10px; border-radius: 8px; background: #0f172a; color: var(--muted);
+      border: 1px solid var(--border); font-weight: 700; font-size: 0.8rem; cursor: pointer; text-align: center;
+    }
+    .sub-tab.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+
+    /* Calendário Mensal */
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+    .cal-dow { font-size: 0.72rem; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1 / 1; border-radius: 8px; background: #0f172a; border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.8rem; position: relative; padding: 2px;
+    }
+    .cal-cell.empty { background: transparent; border-color: transparent; }
+    .cal-cell.trained { background: rgba(16, 185, 129, 0.22); border-color: var(--primary); color: var(--text); font-weight: 800; }
+    .cal-cell.today { outline: 2px solid var(--accent); }
+    .cal-tags { display: flex; gap: 2px; margin-top: 2px; font-size: 0.62rem; line-height: 1; }
+    .tag-w { background: var(--primary); color: #052e16; padding: 1px 3px; border-radius: 3px; font-weight: 800; }
+    .tag-med { background: var(--purple); color: white; padding: 1px 3px; border-radius: 3px; font-weight: 800; }
+
+    /* Cards de Resumo (KPIs) */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .kpi-val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+    .kpi-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: 0.3s; }
+
+    .chart-wrap { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; height: 240px; }
 
     /* Área de Vídeo Ampliada */
     .video-box {
       width: 100%; height: 52vh; min-height: 300px; max-height: 480px;
       background: #090d16; border: 1px solid var(--border); border-radius: 10px;
       overflow: hidden; margin-bottom: 8px; display: flex; align-items: center; justify-content: center;
-      position: relative;
     }
     .video-box.empty { height: auto; min-height: 200px; border-style: dashed; }
     .video-box iframe, .video-box img { width: 100%; height: 100%; border: 0; object-fit: contain; display: block; }
@@ -145,24 +216,21 @@
     }
 
     .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    .field input {
-      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font-size: 0.9rem;
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.88rem;
     }
-    .pin-box {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; margin-top: 8px;
-    }
+    .box-panel { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .pin-row { display: flex; gap: 6px; margin-top: 8px; }
     .pin-row input {
       flex: 1; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--card); color: var(--text); font-size: 0.85rem;
     }
     .toolbar { display: flex; gap: 8px; justify-content: space-between; margin-top: 8px; }
-    .history-item {
+    .list-item {
       padding: 10px 12px; background: #0f172a; border-radius: 8px; border: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.84rem;
     }
     .version-footer {
       display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -178,14 +246,19 @@
       <span>⏱ <span id="total-clock">00:00:00</span></span>
       <button class="btn btn-sm btn-primary" id="btn-start-workout" onclick="toggleWorkout()">Iniciar</button>
     </div>
-    <div style="display:flex; gap:5px;">
-      <button class="btn btn-sm btn-outline" onclick="openSyncModal()" title="Sincronizar PC e Celular">
+    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+      <button class="btn btn-sm btn-accent" onclick="openEvolutionModal('calendar')">📊 Evolução</button>
+      <button class="btn btn-sm btn-outline" onclick="openSyncModal()">
         <span class="sync-dot" id="sync-dot"></span> Nuvem
       </button>
       <button class="btn btn-sm btn-outline" onclick="openHistory()">Histórico</button>
       <button class="btn btn-sm btn-danger" onclick="finishWorkout()">Terminar</button>
     </div>
   </div>
+
+  <!-- Barra Semanal "Tá Pago" -->
+  <div class="week-strip" id="week-strip"></div>
+
   <div class="tabs" id="tabs"></div>
 </header>
 
@@ -194,11 +267,11 @@
 <div class="container" style="padding-top:0;">
   <button class="btn btn-outline" style="width:100%;" onclick="openEditModal()">+ Adicionar Exercício neste Treino</button>
   <div class="toolbar">
-    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Arquivo</button>
-    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Arquivo</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Backup</button>
+    <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup</button>
   </div>
   <div class="version-footer">
-    <span>Versão 2.3</span>
+    <span>Versão 3.1 • Ficha Única + Evolução</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
@@ -215,6 +288,151 @@
   </div>
 </div>
 
+<!-- Modal Evolução Completo -->
+<div class="modal-backdrop" id="evo-modal">
+  <div class="modal modal-lg">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">Minha Evolução</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('evo-modal')">Fechar</button>
+    </div>
+
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="stab-calendar" onclick="switchEvoTab('calendar')">📅 Tá Pago & Meta</button>
+      <button class="sub-tab" id="stab-loads" onclick="switchEvoTab('loads')">🏋️ Cargas</button>
+      <button class="sub-tab" id="stab-body" onclick="switchEvoTab('body')">⚖️ Peso, IMC & Wegovy</button>
+    </div>
+
+    <!-- SUB-ABA 1: CALENDÁRIO "TÁ PAGO" & META SEMANAL -->
+    <div id="evo-panel-calendar">
+      <div class="box-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:0.9rem;">Meta de Treinos por Semana</strong>
+            <div style="font-size:0.76rem; color:var(--muted);">Defina quantos dias quer treinar na semana</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <select id="weekly-goal-select" onchange="updateWeeklyGoal()" style="padding:6px 10px; border-radius:8px; background:var(--card); color:var(--text); border:1px solid var(--border); font-weight:700;">
+              <option value="2">2x / semana</option>
+              <option value="3">3x / semana</option>
+              <option value="4">4x / semana</option>
+              <option value="5">5x / semana</option>
+              <option value="6">6x / semana</option>
+              <option value="7">7x / semana</option>
+            </select>
+          </div>
+        </div>
+        <div id="weekly-status-detail" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- Calendário Mensal -->
+      <div class="box-panel">
+        <div class="cal-header">
+          <button class="btn btn-sm btn-outline" onclick="changeCalMonth(-1)">◀</button>
+          <strong id="cal-month-title" style="text-transform:capitalize;">Mês</strong>
+          <button class="btn btn-sm btn-outline" onclick="changeCalMonth(1)">▶</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div style="display:flex; gap:12px; margin-top:10px; font-size:0.74rem; color:var(--muted); flex-wrap:wrap;">
+          <span><span class="tag-w">A/B/C</span> Treino feito</span>
+          <span><span class="tag-med">W</span> Wegovy aplicado</span>
+          <span id="cal-month-summary" style="margin-left:auto; color:var(--primary); font-weight:700;"></span>
+        </div>
+      </div>
+
+      <!-- Lançamento Retroativo de Treino -->
+      <div class="box-panel">
+        <strong style="font-size:0.86rem; display:block; margin-bottom:8px;">+ Registrar Treino Retroativo (Dia Anterior)</strong>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+          <div class="field" style="margin:0;">
+            <label>Data</label>
+            <input type="date" id="retro-workout-date" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Treino</label>
+            <select id="retro-workout-name"></select>
+          </div>
+          <button class="btn btn-primary" onclick="addRetroWorkout()">Marcar Tá Pago</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-ABA 2: EVOLUÇÃO DE CARGAS -->
+    <div id="evo-panel-loads" style="display:none;">
+      <div class="field">
+        <label>Selecione o Exercício para ver a evolução de carga (kg):</label>
+        <select id="load-exercise-select" onchange="renderLoadChart()"></select>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="loadChart"></canvas>
+      </div>
+      <div id="load-history-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+
+    <!-- SUB-ABA 3: PESO, IMC & WEGOVY -->
+    <div id="evo-panel-body" style="display:none;">
+      <div class="box-panel">
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+          <div class="field" style="margin:0;">
+            <label>Sua Altura (m)</label>
+            <input type="number" id="cfg-height" step="0.01" placeholder="Ex: 1.65" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Peso Meta (kg)</label>
+            <input type="number" id="cfg-goal-weight" step="0.1" placeholder="Ex: 62.0" />
+          </div>
+          <button class="btn btn-outline" onclick="saveBodyConfig()">Salvar</button>
+        </div>
+        <div id="goal-progress-box" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="kpi-grid" id="body-kpis"></div>
+
+      <div class="box-panel">
+        <strong style="font-size:0.88rem; display:block; margin-bottom:8px;">Novo Registro (Pesagem e/ou Wegovy)</strong>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="field">
+            <label>Data</label>
+            <input type="date" id="body-date" />
+          </div>
+          <div class="field">
+            <label>Peso (kg) — opcional se só Wegovy</label>
+            <input type="number" id="body-weight" step="0.1" placeholder="Ex: 74.5" />
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+          <input type="checkbox" id="body-wegovy" onchange="toggleWegovyFields()" style="width:18px; height:18px; accent-color:var(--purple);" />
+          <label for="body-wegovy" style="font-size:0.86rem; font-weight:700; color:var(--purple); cursor:pointer;">
+            💉 Apliquei Wegovy nesta data
+          </label>
+        </div>
+        <div id="wegovy-extra" style="display:none; grid-template-columns:1fr 2fr; gap:8px; margin-bottom:10px;">
+          <div class="field" style="margin:0;">
+            <label>Dose</label>
+            <select id="body-dose">
+              <option value="0,25 mg">0,25 mg</option>
+              <option value="0,5 mg">0,5 mg</option>
+              <option value="1,0 mg">1,0 mg</option>
+              <option value="1,7 mg">1,7 mg</option>
+              <option value="2,4 mg">2,4 mg</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Observação (local, sintoma...)</label>
+            <input type="text" id="body-notes" placeholder="Ex: Abdômen, sem enjoo" />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="addBodyLog()">Salvar Registro</button>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="bodyChart"></canvas>
+      </div>
+
+      <div id="body-logs-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Demonstração -->
 <div class="modal-backdrop" id="demo-modal">
   <div class="modal modal-lg">
@@ -226,8 +444,7 @@
     <div class="video-box" id="demo-media"></div>
     <div id="demo-external-link" style="text-align:right;"></div>
 
-    <!-- Aparece SOMENTE quando ainda não há vídeo cadastrado -->
-    <div class="pin-box" id="demo-add-box" style="display:none;">
+    <div class="box-panel" id="demo-add-box" style="display:none; margin-top:8px; margin-bottom:0;">
       <label style="font-size:0.8rem; color:var(--text); font-weight:600; display:block;">
         Adicionar Vídeo / GIF de Demonstração
       </label>
@@ -296,11 +513,11 @@
 <div class="modal-backdrop" id="sync-modal">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 style="margin:0;">Sincronizar PC e Celular</h3>
+      <h3 style="margin:0;">Sincronizar com Google Sheets</h3>
       <button class="btn btn-sm btn-outline" onclick="closeModal('sync-modal')">Fechar</button>
     </div>
     <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px; line-height:1.4;">
-      Cole a URL do seu <strong>Google Apps Script</strong> abaixo no PC e no Celular para sincronizar vídeos, treinos e histórico automaticamente.
+      Cole a URL do <strong>Google Apps Script</strong> da sua planilha <em>Treinos</em> para sincronizar abas, cargas, histórico, peso e Wegovy automaticamente.
     </p>
     <div class="field">
       <label>URL do Web App (Google Apps Script)</label>
@@ -308,7 +525,7 @@
     </div>
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button class="btn btn-primary" style="flex:1;" onclick="saveSyncUrl()">Salvar e Sincronizar</button>
-      <button class="btn btn-outline" onclick="pullFromCloud(true)">Puxar Agora</button>
+      <button class="btn btn-outline" onclick="pullFromCloud(true)">Puxar da Planilha</button>
     </div>
   </div>
 </div>
@@ -316,48 +533,66 @@
 <script>
   const DEFAULT_DATA = {
     "Treino A": [
-      { name: "Agachamento Pêndulo", sets: 3, reps: "12", rest: 60, media: "" },
-      { name: "Leg Press Articulado", sets: 4, reps: "12", rest: 60, media: "" },
-      { name: "Banco Extensor", sets: 4, reps: "12", rest: 60, media: "" },
-      { name: "Mesa Flexora", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Abdução no CrossOver", sets: 3, reps: "10", rest: 60, media: "" },
-      { name: "Banco Adutor", sets: 3, reps: "10", rest: 60, media: "" },
-      { name: "Panturrilha Vertical", sets: 4, reps: "15", rest: 60, media: "" }
+      { name: "Agachamento Pêndulo", sets: 3, reps: "12", rest: 60, media: "", lastLoad: "" },
+      { name: "Leg Press Articulado", sets: 4, reps: "12", rest: 60, media: "", lastLoad: "" },
+      { name: "Banco Extensor", sets: 4, reps: "12", rest: 60, media: "", lastLoad: "" },
+      { name: "Mesa Flexora", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Abdução no CrossOver", sets: 3, reps: "10", rest: 60, media: "", lastLoad: "" },
+      { name: "Banco Adutor", sets: 3, reps: "10", rest: 60, media: "", lastLoad: "" },
+      { name: "Panturrilha Vertical", sets: 4, reps: "15", rest: 60, media: "", lastLoad: "" }
     ],
     "Treino B": [
-      { name: "Supino Inclinado com Barra", sets: 4, reps: "12", rest: 60, media: "" },
-      { name: "Pull Over com Halteres", sets: 3, reps: "15", rest: 50, media: "" },
-      { name: "Elevação Frontal com Barra", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Remada Alta com Barra", sets: 4, reps: "10", rest: 60, media: "" },
-      { name: "Rosca Alternada", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Rosca Direta", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Rosca Scott Unilateral", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Abdominal Supra Curto", sets: 3, reps: "12", rest: 60, media: "" }
+      { name: "Supino Inclinado com Barra", sets: 4, reps: "12", rest: 60, media: "", lastLoad: "" },
+      { name: "Pull Over com Halteres", sets: 3, reps: "15", rest: 50, media: "", lastLoad: "" },
+      { name: "Elevação Frontal com Barra", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Remada Alta com Barra", sets: 4, reps: "10", rest: 60, media: "", lastLoad: "" },
+      { name: "Rosca Alternada", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Rosca Direta", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Rosca Scott Unilateral", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Abdominal Supra Curto", sets: 3, reps: "12", rest: 60, media: "", lastLoad: "" }
     ],
     "Treino C": [
-      { name: "Puxador com Triângulo", sets: 4, reps: "10", rest: 60, media: "" },
-      { name: "Pull Down", sets: 3, reps: "12", rest: 60, media: "" },
-      { name: "Remada Unilateral", sets: 3, reps: "15", rest: 60, media: "" },
-      { name: "Elevação Lateral", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Desenvolvimento Articulado", sets: 4, reps: "10", rest: 50, media: "" },
-      { name: "Tríceps Pulley", sets: 4, reps: "12", rest: 60, media: "" },
-      { name: "Tríceps Kickback", sets: 4, reps: "10", rest: 60, media: "" },
-      { name: "Tríceps Francês", sets: 4, reps: "12", rest: 50, media: "" },
-      { name: "Abdominal Prancha", sets: 4, reps: "12", rest: 60, media: "" }
+      { name: "Puxador com Triângulo", sets: 4, reps: "10", rest: 60, media: "", lastLoad: "" },
+      { name: "Pull Down", sets: 3, reps: "12", rest: 60, media: "", lastLoad: "" },
+      { name: "Remada Unilateral", sets: 3, reps: "15", rest: 60, media: "", lastLoad: "" },
+      { name: "Elevação Lateral", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Desenvolvimento Articulado", sets: 4, reps: "10", rest: 50, media: "", lastLoad: "" },
+      { name: "Tríceps Pulley", sets: 4, reps: "12", rest: 60, media: "", lastLoad: "" },
+      { name: "Tríceps Kickback", sets: 4, reps: "10", rest: 60, media: "", lastLoad: "" },
+      { name: "Tríceps Francês", sets: 4, reps: "12", rest: 50, media: "", lastLoad: "" },
+      { name: "Abdominal Prancha", sets: 4, reps: "12", rest: 60, media: "", lastLoad: "" }
     ]
   };
 
   let workouts = JSON.parse(localStorage.getItem("my_workouts_v1")) || DEFAULT_DATA;
+  let config = JSON.parse(localStorage.getItem("my_workout_config_v1")) || { height: "", goalWeight: "", weeklyGoal: 4 };
   let history = JSON.parse(localStorage.getItem("my_workout_history_v1")) || [];
+  let loads = JSON.parse(localStorage.getItem("my_workout_loads_v1")) || [];
+  let bodyLogs = JSON.parse(localStorage.getItem("my_workout_body_v1")) || [];
   let syncUrl = localStorage.getItem("my_workout_sync_url") || "";
+
   let currentTab = Object.keys(workouts)[0];
   let activeDemoIndex = null;
+  let calCursor = new Date();
+  let loadChartInstance = null;
+  let bodyChartInstance = null;
 
   let workoutRunning = false;
   let workoutSeconds = 0;
   let sessionState = {};
   let restRemaining = 0;
   let restInterval = null;
+
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function formatBRDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
 
   async function forceAppUpdate() {
     if ("caches" in window) {
@@ -369,14 +604,21 @@
     window.location.replace(url.toString());
   }
 
+  function saveLocalAll() {
+    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
+    localStorage.setItem("my_workout_config_v1", JSON.stringify(config));
+    localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+    localStorage.setItem("my_workout_loads_v1", JSON.stringify(loads));
+    localStorage.setItem("my_workout_body_v1", JSON.stringify(bodyLogs));
+  }
+
   function setSyncStatus(state) {
     const dot = document.getElementById("sync-dot");
     dot.className = "sync-dot" + (state ? " " + state : "");
   }
 
   async function pushToCloud() {
-    localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
-    localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+    saveLocalAll();
     if (!syncUrl) return;
     setSyncStatus("loading");
     try {
@@ -384,7 +626,7 @@
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({ workouts, history, updatedAt: Date.now() })
+        body: JSON.stringify({ workouts, config, history, loads, bodyLogs })
       });
       setSyncStatus("ok");
     } catch (e) {
@@ -393,24 +635,31 @@
   }
 
   async function pullFromCloud(showAlert = false) {
-    if (!syncUrl) return;
+    if (!syncUrl) return false;
     setSyncStatus("loading");
     try {
       const res = await fetch(syncUrl);
       const data = await res.json();
-      if (data && data.workouts) {
+      if (data && data.workouts && Object.keys(data.workouts).length) {
         workouts = data.workouts;
-        history = data.history || [];
-        localStorage.setItem("my_workouts_v1", JSON.stringify(workouts));
-        localStorage.setItem("my_workout_history_v1", JSON.stringify(history));
+        if (data.config) config = { ...config, ...data.config };
+        if (data.history) history = data.history;
+        if (data.loads) loads = data.loads;
+        if (data.bodyLogs) bodyLogs = data.bodyLogs;
+        saveLocalAll();
         if (!workouts[currentTab]) currentTab = Object.keys(workouts)[0];
         render();
         setSyncStatus("ok");
-        if (showAlert) alert("Sincronizado com sucesso!");
+        if (showAlert) alert("Sincronizado com o Google Sheets!");
+        return true;
       }
+      setSyncStatus("");
+      if (showAlert) alert("Conectou, mas a aba Ficha_Treinos retornou vazia.");
+      return false;
     } catch (e) {
       setSyncStatus("");
-      if (showAlert) alert("Não foi possível ler da nuvem. Verifique a URL.");
+      if (showAlert) alert("Não foi possível ler da planilha. Confira se implantou uma Nova Versão como 'Qualquer pessoa'.");
+      return false;
     }
   }
 
@@ -424,14 +673,19 @@
     localStorage.setItem("my_workout_sync_url", syncUrl);
     closeModal("sync-modal");
     if (syncUrl) {
-      await pullFromCloud(false);
-      await pushToCloud();
-      alert("Nuvem conectada!");
+      const ok = await pullFromCloud(false);
+      if (ok) {
+        await pushToCloud();
+        alert("Planilha conectada e sincronizada!");
+      } else {
+        alert("URL salva, mas não foi possível ler a planilha agora. Confira a implantação no Apps Script e clique em 'Puxar da Planilha'.");
+      }
     } else {
       setSyncStatus("");
     }
   }
 
+  // --- CRONÔMETROS ---
   async function requestWakeLock() {
     try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
   }
@@ -466,23 +720,59 @@
     if (workoutRunning) requestWakeLock();
   }
 
-  async function finishWorkout() {
-    const completedCount = Object.entries(sessionState).filter(([k, v]) => {
-      if (!k.startsWith(currentTab + "-")) return false;
-      return v.doneSets.some(Boolean);
-    }).length;
+  function updateExerciseLoad(idx, val) {
+    const num = val === "" ? "" : parseFloat(val);
+    workouts[currentTab][idx].lastLoad = num;
+    saveLocalAll();
+  }
 
-    if (workoutSeconds === 0 && completedCount === 0) {
+  async function finishWorkout() {
+    const list = workouts[currentTab] || [];
+    const doneExercises = [];
+
+    list.forEach((ex, idx) => {
+      const st = ensureExerciseState(idx, ex.sets);
+      const setsCompleted = st.doneSets.filter(Boolean).length;
+      if (setsCompleted > 0) {
+        doneExercises.push({
+          name: ex.name,
+          sets: setsCompleted,
+          reps: ex.reps,
+          load: ex.lastLoad !== "" && ex.lastLoad !== undefined ? Number(ex.lastLoad) : 0
+        });
+      }
+    });
+
+    if (workoutSeconds === 0 && doneExercises.length === 0) {
       return alert("Inicie o treino ou marque algum exercício antes de finalizar.");
     }
-    if (!confirm("Finalizar o treino atual e salvar no histórico?")) return;
+    if (!confirm("Finalizar o treino atual e registrar no histórico e evolução?")) return;
+
+    const dISO = todayISO();
+    const nowId = Date.now();
 
     history.unshift({
-      id: Date.now(),
+      id: nowId,
+      dateISO: dISO,
       date: new Date().toLocaleString("pt-BR"),
       workout: currentTab,
       duration: workoutSeconds > 0 ? formatTime(workoutSeconds, true) : "Não cronometrado",
-      exercisesDone: completedCount
+      exercisesDone: doneExercises.length,
+      details: doneExercises
+    });
+
+    doneExercises.forEach((item, i) => {
+      if (item.load > 0) {
+        loads.push({
+          id: nowId + i + 1,
+          dateISO: dISO,
+          workout: currentTab,
+          exercise: item.name,
+          sets: item.sets,
+          reps: item.reps,
+          load: item.load
+        });
+      }
     });
 
     workoutRunning = false;
@@ -495,7 +785,7 @@
     btn.className = "btn btn-sm btn-primary";
     render();
     await pushToCloud();
-    alert("Treino concluído e salvo no histórico!");
+    alert("Tá pago! Treino e cargas salvos na evolução.");
   }
 
   function getSessionKey(idx) { return `${currentTab}-${idx}`; }
@@ -584,6 +874,7 @@
     document.getElementById("rest-bar").classList.remove("active");
   }
 
+  // --- VÍDEO DEMONSTRAÇÃO ---
   function extractYouTubeId(url) {
     const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|v\/|live\/))([a-zA-Z0-9_-]{11})/);
     return match ? match[1] : null;
@@ -624,7 +915,6 @@
     mediaBox.className = hasMedia ? "video-box" : "video-box empty";
     mediaBox.innerHTML = getEmbedHtml(ex.media, ex.name);
 
-    // Mostra o campo de colar link APENAS se ainda não houver vídeo salvo
     const addBox = document.getElementById("demo-add-box");
     const extBox = document.getElementById("demo-external-link");
 
@@ -636,7 +926,6 @@
       document.getElementById("quick-media-input").value = "";
       extBox.innerHTML = "";
     }
-
     document.getElementById("demo-modal").classList.add("open");
   }
 
@@ -650,6 +939,7 @@
     await pushToCloud();
   }
 
+  // --- EDIÇÃO DE EXERCÍCIOS ---
   function openEditModal(idx = null) {
     const isNew = idx === null;
     document.getElementById("edit-modal-title").textContent = isNew ? `Novo Exercício (${currentTab})` : "Editar Exercício";
@@ -675,12 +965,14 @@
 
   async function saveExercise() {
     const idx = document.getElementById("edit-index").value;
+    const oldLoad = idx !== "" ? workouts[currentTab][parseInt(idx)].lastLoad : "";
     const item = {
       name: document.getElementById("edit-name").value.trim() || "Exercício",
       sets: parseInt(document.getElementById("edit-sets").value) || 3,
       reps: document.getElementById("edit-reps").value.trim() || "12",
       rest: parseInt(document.getElementById("edit-rest").value) || 60,
-      media: document.getElementById("edit-media").value.trim()
+      media: document.getElementById("edit-media").value.trim(),
+      lastLoad: oldLoad
     };
     if (idx === "") {
       workouts[currentTab].push(item);
@@ -707,15 +999,16 @@
     if (id === "demo-modal") document.getElementById("demo-media").innerHTML = "";
   }
 
+  // --- HISTÓRICO ---
   function openHistory() {
     const box = document.getElementById("history-list");
     document.getElementById("btn-clear-all-history").style.display = history.length ? "inline-flex" : "none";
 
     box.innerHTML = history.length
       ? history.map((h, i) => `
-        <div class="history-item">
+        <div class="list-item">
           <div style="flex:1;">
-            <strong>${h.workout}</strong> — ${h.date}<br/>
+            <strong>${h.workout}</strong> — ${h.date || formatBRDate(h.dateISO)}<br/>
             <span style="color:var(--muted);">Duração: ${h.duration} • Exercícios feitos: ${h.exercisesDone}</span>
           </div>
           <button class="btn btn-sm btn-danger" onclick="deleteHistoryItem(${i})">Apagar</button>
@@ -728,6 +1021,7 @@
     if (!confirm("Apagar este registro do histórico?")) return;
     history.splice(index, 1);
     openHistory();
+    renderWeekStrip();
     await pushToCloud();
   }
 
@@ -735,14 +1029,381 @@
     if (!confirm("Apagar TODO o histórico de treinos?")) return;
     history = [];
     openHistory();
+    renderWeekStrip();
     await pushToCloud();
   }
 
+  // --- EVOLUÇÃO: BARRA SEMANAL & CALENDÁRIO "TÁ PAGO" ---
+  function getCurrentWeekDates() {
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMon = (day === 0 ? -6 : 1 - day);
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diffToMon);
+
+    const days = [];
+    const labels = ["S", "T", "Q", "Q", "S", "S", "D"];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      days.push({ iso, label: labels[i] });
+    }
+    return days;
+  }
+
+  function renderWeekStrip() {
+    const weekDays = getCurrentWeekDates();
+    const today = todayISO();
+    const trainedSet = new Set(history.map(h => h.dateISO || ""));
+    const doneThisWeek = weekDays.filter(d => trainedSet.has(d.iso)).length;
+    const goal = Number(config.weeklyGoal) || 4;
+    const goalHit = doneThisWeek >= goal;
+
+    const pills = weekDays.map(d => {
+      const isDone = trainedSet.has(d.iso);
+      const isToday = d.iso === today;
+      return `<div class="day-pill ${isDone ? "done" : ""} ${isToday ? "today" : ""}">${d.label}</div>`;
+    }).join("");
+
+    document.getElementById("week-strip").innerHTML = `
+      <div class="week-days">${pills}</div>
+      <div class="ta-pago-badge">
+        ${goalHit ? `🔥 ${doneThisWeek}/${goal} — TÁ PAGO!` : `🎯 ${doneThisWeek}/${goal} na semana`}
+      </div>
+    `;
+  }
+
+  function openEvolutionModal(tab = "calendar") {
+    document.getElementById("evo-modal").classList.add("open");
+    switchEvoTab(tab);
+  }
+
+  function switchEvoTab(tab) {
+    ["calendar", "loads", "body"].forEach(t => {
+      document.getElementById(`stab-${t}`).className = "sub-tab" + (t === tab ? " active" : "");
+      document.getElementById(`evo-panel-${t}`).style.display = t === tab ? "block" : "none";
+    });
+    if (tab === "calendar") renderCalendarPanel();
+    if (tab === "loads") renderLoadsPanel();
+    if (tab === "body") renderBodyPanel();
+  }
+
+  async function updateWeeklyGoal() {
+    config.weeklyGoal = Number(document.getElementById("weekly-goal-select").value) || 4;
+    renderWeekStrip();
+    renderCalendarPanel();
+    await pushToCloud();
+  }
+
+  function renderCalendarPanel() {
+    const goal = Number(config.weeklyGoal) || 4;
+    document.getElementById("weekly-goal-select").value = String(goal);
+
+    const weekDays = getCurrentWeekDates();
+    const trainedSet = new Set(history.map(h => h.dateISO));
+    const doneThisWeek = weekDays.filter(d => trainedSet.has(d.iso)).length;
+    const pct = Math.min(100, Math.round((doneThisWeek / goal) * 100));
+
+    document.getElementById("weekly-status-detail").innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+        <span>Progresso semanal: <strong>${doneThisWeek} de ${goal} treinos</strong></span>
+        <span style="color:${doneThisWeek >= goal ? 'var(--primary)' : 'var(--accent)'}; font-weight:700;">
+          ${doneThisWeek >= goal ? "🔥 Meta Batida — Tá Pago!" : `Faltam ${goal - doneThisWeek}`}
+        </span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    `;
+
+    document.getElementById("retro-workout-date").value = todayISO();
+    document.getElementById("retro-workout-name").innerHTML = Object.keys(workouts)
+      .map(t => `<option value="${t}">${t}</option>`).join("");
+
+    const year = calCursor.getFullYear();
+    const month = calCursor.getMonth();
+    const monthName = calCursor.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    document.getElementById("cal-month-title").textContent = monthName;
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = todayISO();
+
+    const workoutsByDay = {};
+    history.forEach(h => {
+      if (!h.dateISO) return;
+      if (!workoutsByDay[h.dateISO]) workoutsByDay[h.dateISO] = [];
+      const letter = h.workout.replace("Treino ", "").slice(0, 2);
+      if (!workoutsByDay[h.dateISO].includes(letter)) workoutsByDay[h.dateISO].push(letter);
+    });
+
+    const wegovyByDay = new Set(bodyLogs.filter(b => b.wegovy).map(b => b.dateISO));
+
+    let html = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+      .map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+    for (let i = 0; i < firstDay; i++) {
+      html += `<div class="cal-cell empty"></div>`;
+    }
+
+    let monthTrainCount = 0;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const wList = workoutsByDay[iso] || [];
+      const hasWegovy = wegovyByDay.has(iso);
+      if (wList.length) monthTrainCount++;
+
+      html += `
+        <div class="cal-cell ${wList.length ? "trained" : ""} ${iso === today ? "today" : ""}">
+          <span>${day}</span>
+          <div class="cal-tags">
+            ${wList.map(l => `<span class="tag-w">${l}</span>`).join("")}
+            ${hasWegovy ? `<span class="tag-med">W</span>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById("cal-grid").innerHTML = html;
+    document.getElementById("cal-month-summary").textContent = `${monthTrainCount} dia(s) pagos no mês`;
+  }
+
+  function changeCalMonth(delta) {
+    calCursor.setMonth(calCursor.getMonth() + delta);
+    renderCalendarPanel();
+  }
+
+  async function addRetroWorkout() {
+    const dateISO = document.getElementById("retro-workout-date").value;
+    const workout = document.getElementById("retro-workout-name").value;
+    if (!dateISO) return alert("Escolha uma data.");
+
+    history.unshift({
+      id: Date.now(),
+      dateISO,
+      date: formatBRDate(dateISO) + " (Manual)",
+      workout,
+      duration: "Registro manual",
+      exercisesDone: (workouts[workout] || []).length,
+      details: []
+    });
+    history.sort((a, b) => (b.dateISO || "").localeCompare(a.dateISO || ""));
+    renderWeekStrip();
+    renderCalendarPanel();
+    await pushToCloud();
+  }
+
+  // --- EVOLUÇÃO: CARGAS ---
+  function renderLoadsPanel() {
+    const allNames = new Set();
+    Object.values(workouts).forEach(list => list.forEach(ex => allNames.add(ex.name)));
+    loads.forEach(l => allNames.add(l.exercise));
+
+    const sel = document.getElementById("load-exercise-select");
+    const prev = sel.value;
+    sel.innerHTML = Array.from(allNames).map(n => `<option value="${n}">${n}</option>`).join("");
+    if (prev && allNames.has(prev)) sel.value = prev;
+    renderLoadChart();
+  }
+
+  function renderLoadChart() {
+    const exName = document.getElementById("load-exercise-select").value;
+    const filtered = loads
+      .filter(l => l.exercise === exName)
+      .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+
+    const listBox = document.getElementById("load-history-list");
+    listBox.innerHTML = filtered.length
+      ? filtered.slice().reverse().map(l => `
+        <div class="list-item">
+          <span>${formatBRDate(l.dateISO)} • ${l.sets}×${l.reps}</span>
+          <strong style="color:var(--accent);">${l.load} kg</strong>
+        </div>`).join("")
+      : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma carga registrada ainda para este exercício. Preencha o campo <strong>kg</strong> no card e clique em <strong>Terminar</strong>.</p>`;
+
+    const ctx = document.getElementById("loadChart").getContext("2d");
+    if (loadChartInstance) loadChartInstance.destroy();
+
+    loadChartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: filtered.map(l => formatBRDate(l.dateISO)),
+        datasets: [{
+          label: `Carga (kg) — ${exName}`,
+          data: filtered.map(l => l.load),
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.2)",
+          tension: 0.25,
+          fill: true,
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#f8fafc" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+        }
+      }
+    });
+  }
+
+  // --- EVOLUÇÃO: PESO, IMC & WEGOVY ---
+  function toggleWegovyFields() {
+    const checked = document.getElementById("body-wegovy").checked;
+    document.getElementById("wegovy-extra").style.display = checked ? "grid" : "none";
+  }
+
+  async function saveBodyConfig() {
+    const h = parseFloat(document.getElementById("cfg-height").value);
+    const gw = parseFloat(document.getElementById("cfg-goal-weight").value);
+    config.height = isNaN(h) ? "" : h;
+    config.goalWeight = isNaN(gw) ? "" : gw;
+
+    if (config.height > 0) {
+      bodyLogs.forEach(b => {
+        if (b.weight > 0) b.bmi = Number((b.weight / (config.height * config.height)).toFixed(2));
+      });
+    }
+    renderBodyPanel();
+    await pushToCloud();
+  }
+
+  async function addBodyLog() {
+    const dateISO = document.getElementById("body-date").value || todayISO();
+    const wRaw = document.getElementById("body-weight").value;
+    const weight = wRaw !== "" ? parseFloat(wRaw) : "";
+    const wegovy = document.getElementById("body-wegovy").checked;
+    const dose = wegovy ? document.getElementById("body-dose").value : "";
+    const notes = wegovy ? document.getElementById("body-notes").value.trim() : "";
+
+    if (weight === "" && !wegovy) {
+      return alert("Informe o peso (kg) ou marque a aplicação de Wegovy.");
+    }
+
+    let bmi = "";
+    if (weight > 0 && config.height > 0) {
+      bmi = Number((weight / (config.height * config.height)).toFixed(2));
+    }
+
+    bodyLogs.push({ id: Date.now(), dateISO, weight, bmi, wegovy, dose, notes });
+    bodyLogs.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+
+    document.getElementById("body-weight").value = "";
+    document.getElementById("body-notes").value = "";
+    renderBodyPanel();
+    await pushToCloud();
+  }
+
+  async function deleteBodyLog(id) {
+    if (!confirm("Apagar este registro?")) return;
+    bodyLogs = bodyLogs.filter(b => b.id !== id);
+    renderBodyPanel();
+    await pushToCloud();
+  }
+
+  function renderBodyPanel() {
+    document.getElementById("cfg-height").value = config.height || "";
+    document.getElementById("cfg-goal-weight").value = config.goalWeight || "";
+    document.getElementById("body-date").value = todayISO();
+
+    const sorted = [...bodyLogs].sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+    const weightEntries = sorted.filter(b => b.weight !== "" && b.weight > 0);
+    const wegovyEntries = sorted.filter(b => b.wegovy);
+
+    const latestW = weightEntries.length ? weightEntries[weightEntries.length - 1] : null;
+    const firstW = weightEntries.length ? weightEntries[0] : null;
+    const latestWegovy = wegovyEntries.length ? wegovyEntries[wegovyEntries.length - 1] : null;
+
+    let nextDoseText = "—";
+    if (latestWegovy) {
+      const [y, m, d] = latestWegovy.dateISO.split("-").map(Number);
+      const next = new Date(y, m - 1, d + 7);
+      nextDoseText = next.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    }
+
+    document.getElementById("body-kpis").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-val">${latestW ? latestW.weight + " kg" : "—"}</div>
+        <div class="kpi-lbl">Peso Atual</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">${latestW && latestW.bmi ? latestW.bmi : "—"}</div>
+        <div class="kpi-lbl">IMC Atual</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:var(--purple);">${nextDoseText}</div>
+        <div class="kpi-lbl">Próx. Wegovy</div>
+      </div>
+    `;
+
+    const goalBox = document.getElementById("goal-progress-box");
+    if (latestW && firstW && config.goalWeight > 0) {
+      const totalToLose = Math.abs(firstW.weight - config.goalWeight);
+      const lostSoFar = Math.abs(firstW.weight - latestW.weight);
+      const diffGoal = (latestW.weight - config.goalWeight).toFixed(1);
+      const pct = totalToLose > 0 ? Math.min(100, Math.max(0, Math.round((lostSoFar / totalToLose) * 100))) : 100;
+      goalBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted);">
+          <span>Início: ${firstW.weight} kg → Meta: ${config.goalWeight} kg</span>
+          <strong style="color:var(--primary);">${diffGoal > 0 ? `Faltam ${diffGoal} kg` : "Meta atingida!"}</strong>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      `;
+    } else {
+      goalBox.innerHTML = "";
+    }
+
+    const ctx = document.getElementById("bodyChart").getContext("2d");
+    if (bodyChartInstance) bodyChartInstance.destroy();
+
+    bodyChartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: weightEntries.map(b => formatBRDate(b.dateISO)),
+        datasets: [{
+          label: "Peso (kg) [Pontos roxos = Wegovy]",
+          data: weightEntries.map(b => b.weight),
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.15)",
+          tension: 0.25,
+          fill: true,
+          pointRadius: weightEntries.map(b => b.wegovy ? 7 : 4),
+          pointBackgroundColor: weightEntries.map(b => b.wegovy ? "#a855f7" : "#10b981")
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#f8fafc" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+        }
+      }
+    });
+
+    document.getElementById("body-logs-list").innerHTML = sorted.slice().reverse().map(b => `
+      <div class="list-item">
+        <div>
+          <strong>${formatBRDate(b.dateISO)}</strong>
+          ${b.weight !== "" ? ` • <strong>${b.weight} kg</strong>` : ""}
+          ${b.bmi ? ` <span style="color:var(--muted);">(IMC ${b.bmi})</span>` : ""}
+          ${b.wegovy ? ` <span class="tag-med" style="margin-left:4px;">💉 Wegovy ${b.dose}</span>` : ""}
+          ${b.notes ? `<div style="color:var(--muted); font-size:0.76rem; margin-top:2px;">${b.notes}</div>` : ""}
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="deleteBodyLog(${b.id})">Apagar</button>
+      </div>
+    `).join("");
+  }
+
+  // --- BACKUP ARQUIVO ---
   function exportBackup() {
-    const blob = new Blob([JSON.stringify({ workouts, history })], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ workouts, config, history, loads, bodyLogs })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "backup-treinos.json";
+    a.download = "backup-treinos-evolucao.json";
     a.click();
   }
 
@@ -756,7 +1417,10 @@
         try {
           const data = JSON.parse(ev.target.result);
           if (data.workouts) workouts = data.workouts;
+          if (data.config) config = data.config;
           if (data.history) history = data.history;
+          if (data.loads) loads = data.loads;
+          if (data.bodyLogs) bodyLogs = data.bodyLogs;
           render();
           await pushToCloud();
           alert("Backup restaurado!");
@@ -767,7 +1431,10 @@
     input.click();
   }
 
+  // --- RENDER PRINCIPAL ---
   function render() {
+    renderWeekStrip();
+
     document.getElementById("tabs").innerHTML = Object.keys(workouts).map(tab => `
       <button class="tab ${tab === currentTab ? "active" : ""}" onclick="currentTab='${tab}'; render();">${tab}</button>
     `).join("");
@@ -795,12 +1462,20 @@
             </div>
           </div>
 
-          <div class="sets-row">
-            ${st.doneSets.map((done, sIdx) => `
-              <button class="set-btn ${done ? "done" : ""}" onclick="toggleSet(${idx}, ${sIdx})">
-                ${done ? "✓" : sIdx + 1}
-              </button>
-            `).join("")}
+          <div class="sets-load-row">
+            <div class="sets-row">
+              ${st.doneSets.map((done, sIdx) => `
+                <button class="set-btn ${done ? "done" : ""}" onclick="toggleSet(${idx}, ${sIdx})">
+                  ${done ? "✓" : sIdx + 1}
+                </button>
+              `).join("")}
+            </div>
+
+            <div class="load-box">
+              <label>Carga</label>
+              <input type="number" step="0.5" placeholder="0" value="${ex.lastLoad !== undefined ? ex.lastLoad : ""}" onchange="updateExerciseLoad(${idx}, this.value)" />
+              <span>kg</span>
+            </div>
           </div>
 
           <div class="ex-timer-row">
