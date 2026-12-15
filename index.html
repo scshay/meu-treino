@@ -12,7 +12,7 @@
   <title>Treinos & Estudos SP-Águas</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "4.3";
+    const APP_VERSION = "4.4";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -428,7 +428,7 @@
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup Geral</button>
   </div>
   <div class="version-footer">
-    <span>Versão 4.3 • Edital + Simulados FGV em Lote</span>
+    <span>Versão 4.4 • Edital por Disciplina + Simulados FGV</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
@@ -1414,16 +1414,19 @@
     editaisContexto.forEach(row => {
       const id = String(row.ID_Edital || "");
       if (!id) return;
+      const qtd = Number(row.Qtd_Questoes !== undefined ? row.Qtd_Questoes : row.Total_Questoes) || 0;
       if (!map[id]) {
         map[id] = {
           id,
           concurso: row.Concurso || id,
           cargo: row.Cargo || "",
-          totalQuestoes: Number(row.Total_Questoes) || 70
+          totalQuestoes: qtd
         };
+      } else {
+        map[id].totalQuestoes += qtd;
       }
     });
-    return Object.values(map);
+    return Object.values(map).map(e => ({ ...e, totalQuestoes: e.totalQuestoes || 70 }));
   }
 
   function openPdfImportModal() {
