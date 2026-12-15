@@ -6,9 +6,25 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Meus Treinos</title>
+  <script>
+    // Força atualização automática no GitHub Pages quando a versão muda
+    const APP_VERSION = "2.2";
+    (function checkAppVersion() {
+      const savedVer = localStorage.getItem("app_html_version");
+      const url = new URL(window.location.href);
+      if (savedVer !== APP_VERSION && !url.searchParams.has("reloaded")) {
+        localStorage.setItem("app_html_version", APP_VERSION);
+        url.searchParams.set("reloaded", Date.now());
+        window.location.replace(url.toString());
+      } else if (url.searchParams.has("reloaded")) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    })();
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -48,7 +64,6 @@
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     .btn-sm { padding: 6px 9px; font-size: 0.78rem; }
 
-    /* Status Sync */
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
     .sync-dot.ok { background: var(--primary); }
     .sync-dot.loading { background: var(--warning); }
@@ -91,14 +106,12 @@
     .ex-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .ex-meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 
-    /* Timer do Exercício */
     .ex-timer-row {
       display: flex; align-items: center; justify-content: space-between;
       margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
     }
     .ex-clock { font-variant-numeric: tabular-nums; font-size: 0.88rem; color: var(--warning); font-weight: 600; }
 
-    /* Bolinhas das Séries */
     .sets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .set-btn {
       width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--border);
@@ -118,13 +131,14 @@
     }
     .modal h3 { margin-bottom: 12px; font-size: 1.08rem; }
 
-    /* Área de Vídeo Sempre Visível */
+    /* Área de Vídeo */
     .video-box {
-      width: 100%; min-height: 210px; aspect-ratio: 16/9; background: #090d16;
+      width: 100%; min-height: 220px; aspect-ratio: 16/9; background: #090d16;
       border: 1px dashed var(--border); border-radius: 10px;
-      overflow: hidden; margin-bottom: 12px; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; margin-bottom: 10px; display: flex; align-items: center; justify-content: center;
+      position: relative;
     }
-    .video-box iframe, .video-box img { width: 100%; height: 100%; min-height: 210px; border: 0; object-fit: contain; display: block; }
+    .video-box iframe, .video-box img { width: 100%; height: 100%; min-height: 220px; border: 0; object-fit: contain; display: block; }
     .video-placeholder {
       padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
@@ -149,7 +163,10 @@
       padding: 10px 12px; background: #0f172a; border-radius: 8px; border: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .version-tag { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 12px; }
+    .version-footer {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 10px; font-size: 0.75rem; color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -179,7 +196,10 @@
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="exportBackup()">Exportar Arquivo</button>
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Arquivo</button>
   </div>
-  <div class="version-tag">Versão 2.1 • Sincronização & Histórico Editável</div>
+  <div class="version-footer">
+    <span>Versão 2.2</span>
+    <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
+  </div>
 </div>
 
 <!-- Barra de Descanso -->
@@ -203,13 +223,14 @@
     </div>
 
     <div class="video-box" id="demo-media"></div>
+    <div id="demo-external-link" style="margin-bottom:8px; text-align:right;"></div>
 
     <div class="pin-box">
       <label style="font-size:0.8rem; color:var(--text); font-weight:600; display:block;">
         Vídeo / GIF de Demonstração
       </label>
       <p style="font-size:0.76rem; color:var(--muted); margin-top:2px;">
-        Pesquise um vídeo curto, copie o link (YouTube, Shorts ou GIF) e cole abaixo para deixar fixo:
+        Pesquise um vídeo curto, copie o link (YouTube, Shorts ou GIF) e cole abaixo:
       </p>
       <div class="pin-row">
         <input type="url" id="quick-media-input" placeholder="https://youtube.com/... ou link .gif" />
@@ -270,7 +291,7 @@
   </div>
 </div>
 
-<!-- Modal Sincronização Nuvem (Google Apps Script) -->
+<!-- Modal Sincronização Nuvem -->
 <div class="modal-backdrop" id="sync-modal">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -278,7 +299,7 @@
       <button class="btn btn-sm btn-outline" onclick="closeModal('sync-modal')">Fechar</button>
     </div>
     <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px; line-height:1.4;">
-      Cole a URL do seu <strong>Google Apps Script</strong> abaixo no PC e no Celular. Sempre que você salvar um vídeo, editar um treino ou clicar em <em>Terminar</em>, os dados atualizam automaticamente nos dois aparelhos.
+      Cole a URL do seu <strong>Google Apps Script</strong> abaixo no PC e no Celular para sincronizar vídeos, treinos e histórico automaticamente.
     </p>
     <div class="field">
       <label>URL do Web App (Google Apps Script)</label>
@@ -337,6 +358,16 @@
   let restRemaining = 0;
   let restInterval = null;
 
+  async function forceAppUpdate() {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("reloaded", Date.now());
+    window.location.replace(url.toString());
+  }
+
   function setSyncStatus(state) {
     const dot = document.getElementById("sync-dot");
     dot.className = "sync-dot" + (state ? " " + state : "");
@@ -394,7 +425,7 @@
     if (syncUrl) {
       await pullFromCloud(false);
       await pushToCloud();
-      alert("Nuvem conectada! PC e Celular agora sincronizam automaticamente.");
+      alert("Nuvem conectada!");
     } else {
       setSyncStatus("");
     }
@@ -552,6 +583,12 @@
     document.getElementById("rest-bar").classList.remove("active");
   }
 
+  // Extrai ID de qualquer formato de URL do YouTube (watch, youtu.be, shorts, embed)
+  function extractYouTubeId(url) {
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|v\/|live\/))([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+  }
+
   function getEmbedHtml(url, name) {
     const ytQuery = encodeURIComponent(`execução exercício ${name}`);
     const gifQuery = encodeURIComponent(`${name} exercicio gif`);
@@ -569,10 +606,11 @@
       `;
     }
 
-    const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
-    if (ytMatch) {
-      return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    const ytId = extractYouTubeId(url);
+    if (ytId) {
+      return `<iframe src="https://www.youtube-nocookie.com/embed/${ytId}?rel=0&playsinline=1&modestbranding=1" title="${name}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     }
+
     return `<img src="${url}" alt="${name}" onerror="this.parentElement.innerHTML='<div class=video-placeholder><p style=color:var(--danger)>Não foi possível carregar essa imagem/GIF. Tente outro link.</p></div>'" />`;
   }
 
@@ -583,6 +621,15 @@
     document.getElementById("demo-media").innerHTML = getEmbedHtml(ex.media, ex.name);
     document.getElementById("quick-media-input").value = ex.media || "";
     document.getElementById("btn-clear-media").style.display = ex.media ? "inline-flex" : "none";
+
+    // Link direto caso o dono do vídeo no YouTube bloqueie embed externo
+    const extBox = document.getElementById("demo-external-link");
+    if (ex.media) {
+      extBox.innerHTML = `<a href="${ex.media}" target="_blank" style="font-size:0.78rem; color:var(--accent); text-decoration:none;">Se o vídeo bloquear incorporação, abrir direto no YouTube ↗</a>`;
+    } else {
+      extBox.innerHTML = "";
+    }
+
     document.getElementById("demo-modal").classList.add("open");
   }
 
