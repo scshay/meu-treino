@@ -12,7 +12,7 @@
   <title>Meus Treinos & Evolução</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "3.1";
+    const APP_VERSION = "3.2";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -168,6 +168,16 @@
     .modal.modal-lg { max-width: 820px; }
     .modal h3 { margin-bottom: 12px; font-size: 1.08rem; }
 
+    /* Help Accordion / Cards */
+    .help-card {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .help-card h4 { font-size: 0.92rem; color: var(--accent); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .help-card p, .help-card li { font-size: 0.82rem; color: var(--muted); line-height: 1.48; }
+    .help-card ul { padding-left: 16px; margin-top: 4px; display: flex; flex-direction: column; gap: 4px; }
+    .help-card strong { color: var(--text); }
+
     /* Sub-abas Evolução */
     .sub-tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
     .sub-tab {
@@ -192,7 +202,7 @@
     .tag-w { background: var(--primary); color: #052e16; padding: 1px 3px; border-radius: 3px; font-weight: 800; }
     .tag-med { background: var(--purple); color: white; padding: 1px 3px; border-radius: 3px; font-weight: 800; }
 
-    /* Cards de Resumo (KPIs) */
+    /* KPIs */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .kpi-card { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
     .kpi-val { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
@@ -203,7 +213,7 @@
 
     .chart-wrap { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; height: 240px; }
 
-    /* Área de Vídeo Ampliada */
+    /* Vídeo */
     .video-box {
       width: 100%; height: 52vh; min-height: 300px; max-height: 480px;
       background: #090d16; border: 1px solid var(--border); border-radius: 10px;
@@ -236,6 +246,10 @@
       display: flex; align-items: center; justify-content: center; gap: 10px;
       margin-top: 10px; font-size: 0.75rem; color: var(--muted);
     }
+    .hint-box {
+      margin-top: 12px; padding: 10px; border-radius: 8px; background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25); font-size: 0.78rem; color: var(--muted); line-height: 1.45;
+    }
   </style>
 </head>
 <body>
@@ -252,6 +266,7 @@
         <span class="sync-dot" id="sync-dot"></span> Nuvem
       </button>
       <button class="btn btn-sm btn-outline" onclick="openHistory()">Histórico</button>
+      <button class="btn btn-sm btn-outline" onclick="openHelpModal()" title="Guia rápido de uso">? Ajuda</button>
       <button class="btn btn-sm btn-danger" onclick="finishWorkout()">Terminar</button>
     </div>
   </div>
@@ -271,7 +286,7 @@
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup</button>
   </div>
   <div class="version-footer">
-    <span>Versão 3.1 • Ficha Única + Evolução</span>
+    <span>Versão 3.2 • Ficha Única + Evolução + Ajuda</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
@@ -285,6 +300,52 @@
   <div style="display:flex; gap:8px;">
     <button class="btn btn-sm btn-outline" onclick="adjustRest(15)">+15s</button>
     <button class="btn btn-sm btn-primary" onclick="stopRest()">Pular</button>
+  </div>
+</div>
+
+<!-- Modal Ajuda / Guia Rápido -->
+<div class="modal-backdrop" id="help-modal">
+  <div class="modal modal-lg">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0;">? Guia Rápido do App</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('help-modal')">Fechar</button>
+    </div>
+
+    <div class="help-card">
+      <h4>☁️ Nuvem: "Salvar e Sincronizar" vs "Puxar da Planilha"</h4>
+      <ul>
+        <li><strong>Salvar e Sincronizar:</strong> Use na <em>primeira vez</em> que abrir o app em um aparelho (PC ou celular) ou ao trocar o link do Apps Script. Ele grava a URL no aparelho, baixa os dados da planilha e envia eventuais ajustes locais.</li>
+        <li><strong>Puxar da Planilha:</strong> Faz apenas leitura (<strong>Planilha → Aparelho</strong>). Use quando já configurou o link antes e quer atualizar o celular com o que você alterou no PC ou direto no Google Sheets.</li>
+        <li><strong>Sincronização automática:</strong> Sempre que você salva um vídeo, edita um exercício, conclui um treino (<em>Terminar</em>) ou registra peso/Wegovy, o app envia automaticamente para a planilha.</li>
+      </ul>
+    </div>
+
+    <div class="help-card">
+      <h4>⏱️ Cronômetros, Séries e Descanso</h4>
+      <ul>
+        <li><strong>Tempo total do treino:</strong> Começa ao clicar em <em>Iniciar</em> (ou ao marcar a primeira série) e só encerra no botão <em>Terminar</em>.</li>
+        <li><strong>Tempo por exercício:</strong> Cada aparelho tem seu próprio cronômetro. Ao iniciar um exercício, o anterior pausa automaticamente para não somar tempos duplicados.</li>
+        <li><strong>Descanso automático:</strong> Ao tocar no quadrado de uma série (1, 2, 3...), o cronômetro regressivo de descanso dispara sozinho com aviso sonoro/vibração ao zerar.</li>
+        <li><strong>Botão "Concluir":</strong> Marca todas as séries de uma vez como feitas sem disparar o descanso (útil se você fez o exercício sem acompanhar pelo app).</li>
+      </ul>
+    </div>
+
+    <div class="help-card">
+      <h4>🎬 Vídeos de Demonstração</h4>
+      <ul>
+        <li>Toque no <strong>nome do exercício</strong> para abrir o vídeo. Se ainda não houver link salvo, use os botões de busca rápida e cole a URL (YouTube, Shorts ou GIF).</li>
+        <li>Depois que um vídeo já está salvo, o modal abre direto o player em tamanho grande. Para trocar ou apagar o link, clique em <strong>Editar</strong> no card do exercício.</li>
+      </ul>
+    </div>
+
+    <div class="help-card">
+      <h4>📊 Evolução, "Tá Pago" e Wegovy</h4>
+      <ul>
+        <li><strong>Carga (kg):</strong> Preencha o peso no card antes de clicar em <em>Terminar</em>. O app memoriza a última carga usada e monta o gráfico de progressão na aba <em>Cargas</em>.</li>
+        <li><strong>Tá Pago & Meta Semanal:</strong> Defina quantos dias por semana quer treinar. O calendário mensal marca os dias treinados (A/B/C) e permite lançar treinos retroativos.</li>
+        <li><strong>Peso, IMC & Wegovy:</strong> Cadastre sua altura uma vez para o cálculo automático do IMC. Ao marcar <em>Apliquei Wegovy</em>, o gráfico destaca o dia com um ponto roxo e calcula a próxima dose (+7 dias).</li>
+      </ul>
+    </div>
   </div>
 </div>
 
@@ -324,7 +385,6 @@
         <div id="weekly-status-detail" style="margin-top:10px;"></div>
       </div>
 
-      <!-- Calendário Mensal -->
       <div class="box-panel">
         <div class="cal-header">
           <button class="btn btn-sm btn-outline" onclick="changeCalMonth(-1)">◀</button>
@@ -339,7 +399,6 @@
         </div>
       </div>
 
-      <!-- Lançamento Retroativo de Treino -->
       <div class="box-panel">
         <strong style="font-size:0.86rem; display:block; margin-bottom:8px;">+ Registrar Treino Retroativo (Dia Anterior)</strong>
         <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
@@ -527,6 +586,11 @@
       <button class="btn btn-primary" style="flex:1;" onclick="saveSyncUrl()">Salvar e Sincronizar</button>
       <button class="btn btn-outline" onclick="pullFromCloud(true)">Puxar da Planilha</button>
     </div>
+    <div class="hint-box">
+      <strong>Qual usar?</strong><br/>
+      • <strong>Salvar e Sincronizar:</strong> use na 1ª vez neste aparelho ou ao colar uma URL nova.<br/>
+      • <strong>Puxar da Planilha:</strong> apenas baixa os dados atualizados da planilha para este aparelho.
+    </div>
   </div>
 </div>
 
@@ -666,6 +730,10 @@
   function openSyncModal() {
     document.getElementById("sync-url-input").value = syncUrl;
     document.getElementById("sync-modal").classList.add("open");
+  }
+
+  function openHelpModal() {
+    document.getElementById("help-modal").classList.add("open");
   }
 
   async function saveSyncUrl() {
