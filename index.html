@@ -12,7 +12,7 @@
   <title>Treinos & Estudos SP-Águas</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
-    const APP_VERSION = "4.4";
+    const APP_VERSION = "4.5";
     (function checkAppVersion() {
       const savedVer = localStorage.getItem("app_html_version");
       const url = new URL(window.location.href);
@@ -350,6 +350,33 @@
       font-weight: 700; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 8px;
     }
 
+
+    /* Pontes de Interconexão (v4.5) */
+    .conn-bar {
+      margin-top: 9px; padding: 8px 10px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 0.76rem;
+    }
+    .conn-metrics { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--muted); }
+    .conn-metrics strong { color: var(--text); }
+    .pill-good {
+      background: rgba(16, 185, 129, 0.16); color: var(--primary);
+      border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 7px; border-radius: 999px; font-weight: 700;
+    }
+    .pill-warn {
+      background: rgba(245, 158, 11, 0.16); color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.4); padding: 2px 7px; border-radius: 999px; font-weight: 700;
+    }
+    .pill-bad {
+      background: rgba(239, 68, 68, 0.16); color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.4); padding: 2px 7px; border-radius: 999px; font-weight: 700;
+    }
+    .radar-item {
+      padding: 10px 12px; background: #0f172a; border-radius: 9px; border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+
   </style>
 </head>
 <body>
@@ -428,7 +455,7 @@
     <button class="btn btn-sm btn-outline" style="flex:1;" onclick="importBackup()">Importar Backup Geral</button>
   </div>
   <div class="version-footer">
-    <span>Versão 4.4 • Edital por Disciplina + Simulados FGV</span>
+    <span>Versão 4.5 • Ecossistema Conectado SP-Águas</span>
     <button class="btn btn-sm btn-outline" onclick="forceAppUpdate()">↻ Atualizar App</button>
   </div>
 </div>
@@ -1347,6 +1374,202 @@
   }
 
 
+
+  // ==================== PONTE DE EQUIVALÊNCIA (DE-PARA PARA SP-ÁGUAS) ====================
+  function mapQuestionToSPAguasAxis(q) {
+    const rawDisc = String(q.Disciplina || "").trim();
+    const rawAssunto = String(q.Assunto || "").trim();
+    const text = (rawDisc + " " + rawAssunto).toLowerCase();
+
+    // 1. Se já vier com o nome exato de um eixo do Checklist_Edital da SP-Águas
+    const exactMatch = studyEdital.find(e => e.disciplina.toLowerCase() === rawDisc.toLowerCase());
+    if (exactMatch) return exactMatch.disciplina;
+
+    // 2. Mapeamento semântico de disciplinas de provas anteriores (ALEGO, CNU 2, TCE/PA, DATAPREV)
+    if (text.includes("sql") || text.includes("banco de dados") || text.includes("modelagem") || text.includes("dimensional") || text.includes("nosql")) {
+      return "Engenharia de Dados e SQL";
+    }
+    if (text.includes("pipeline") || text.includes("etl") || text.includes("elt") || text.includes("qualidade de dados") || text.includes("integração")) {
+      return "Pipelines e Integração de Dados";
+    }
+    if (text.includes("python") || text.includes("pandas") || text.includes("big data") || text.includes("spark") || text.includes("hadoop")) {
+      return "Ciência de Dados e Python";
+    }
+    if (text.includes("estatística") || text.includes("probabilidade") || text.includes("álgebra") || text.includes("matemática")) {
+      return "Estatística Aplicada";
+    }
+    if (text.includes("machine learning") || text.includes("aprendizado") || text.includes("deep learning") || text.includes("redes neurais") || text.includes("inteligência artificial") || text.includes("pln") || text.includes("agrupamento") || text.includes("classificação") || text.includes("regressão")) {
+      return "Modelagem e Machine Learning";
+    }
+    if (text.includes("business intelligence") || text.includes("bi") || text.includes("visualização") || text.includes("power bi") || text.includes("qlik") || text.includes("oracle")) {
+      return "Business Intelligence (BI)";
+    }
+    if (text.includes("governança") || text.includes("segurança") || text.includes("dcat") || text.includes("dados abertos") || text.includes("metadados")) {
+      return "Governança e Segurança de Dados";
+    }
+    if (text.includes("lgpd") || text.includes("transformação digital") || text.includes("governo digital") || text.includes("marco civil") || text.includes("conecta gov")) {
+      return "Transformação Digital e LGPD";
+    }
+    if (text.includes("direito administrativo") || text.includes("ética") || text.includes("administração pública") || text.includes("integridade") || text.includes("lai") || text.includes("licita")) {
+      return "Direito Administrativo e Ética";
+    }
+    if (text.includes("hídrico") || text.includes("água") || text.includes("9.433")) {
+      return "Regulação de Recursos Hídricos";
+    }
+    if (text.includes("pensamento analítico") || text.includes("políticas públicas") || text.includes("indicadores") || text.includes("tomada de decisão") || text.includes("ciência de dados")) {
+      return "Pensamento Analítico e Ciência de Dados";
+    }
+    if (text.includes("discursiva") || text.includes("redação")) {
+      return "Redação Técnica (2 questões)";
+    }
+
+    // 3. Matérias de formação geral de outras provas (Português, Inglês, RLM, Constitucional, Metodologia, CTS)
+    return rawDisc || "Conhecimentos Gerais (Outras Provas)";
+  }
+
+  function getQuestionAxisLabel(q) {
+    if (simFilterSimulado === "TODOS") {
+      return mapQuestionToSPAguasAxis(q);
+    }
+    return String(q.Disciplina || "Geral").trim();
+  }
+
+  function getLatestLogStatusMap() {
+    const map = {};
+    logRespostas.forEach(l => {
+      const qid = String(l.ID_Questao || "");
+      if (!qid) return;
+      const ok = String(l.Acertou).toUpperCase() === "TRUE" || l.Acertou === true;
+      map[qid] = ok;
+    });
+    return map;
+  }
+
+  function getStatsForSPAguasAxis(axisName) {
+    const qs = bancoQuestoes.filter(q => mapQuestionToSPAguasAxis(q) === axisName);
+    const qIds = new Set(qs.map(q => String(q.ID_Questao)));
+    const statusMap = getLatestLogStatusMap();
+
+    let answeredUnique = 0;
+    let rightUnique = 0;
+    qIds.forEach(id => {
+      if (id in statusMap) {
+        answeredUnique++;
+        if (statusMap[id]) rightUnique++;
+      }
+    });
+
+    const pct = answeredUnique > 0 ? Math.round((rightUnique / answeredUnique) * 100) : null;
+    return { totalBank: qs.length, answeredUnique, rightUnique, pct };
+  }
+
+  function getStatsForProvaCard(provaObj) {
+    const titleLow = String(provaObj.concurso || "").toLowerCase();
+    // Match caderno in bancoQuestoes by keyword (e.g. "alego", "cnu 2", "dataprev", "tce-pa" / "tce/pa", "sp-águas")
+    let key = "";
+    if (titleLow.includes("alego")) key = "alego";
+    else if (titleLow.includes("cnu")) key = "cnu";
+    else if (titleLow.includes("dataprev")) key = "dataprev";
+    else if (titleLow.includes("tce")) key = "tce";
+    else if (titleLow.includes("sp-águas") || titleLow.includes("spaguas")) key = "sp-águas";
+
+    const matchedQs = key
+      ? bancoQuestoes.filter(q => String(q.Simulado || "").toLowerCase().includes(key))
+      : [];
+
+    const simName = matchedQs.length ? String(matchedQs[0].Simulado) : "";
+    const statusMap = getLatestLogStatusMap();
+    let answered = 0;
+    let right = 0;
+    matchedQs.forEach(q => {
+      const id = String(q.ID_Questao);
+      if (id in statusMap) {
+        answered++;
+        if (statusMap[id]) right++;
+      }
+    });
+    const pct = answered > 0 ? Math.round((right / answered) * 100) : null;
+    return { simName, totalBank: matchedQs.length, answered, right, pct };
+  }
+
+  function launchFilteredSimulado({ simulado = "TODOS", disciplina = "TODAS", onlyUnanswered = false, limit = 0, label = "" } = {}) {
+    simFilterSimulado = simulado;
+    simFilterDisciplina = disciplina;
+    simOnlyErrorsMode = false;
+
+    let pool = [...bancoQuestoes];
+    if (simulado !== "TODOS") {
+      pool = pool.filter(q => String(q.Simulado) === simulado);
+    }
+    if (disciplina !== "TODAS") {
+      pool = pool.filter(q => {
+        if (simulado === "TODOS") return mapQuestionToSPAguasAxis(q) === disciplina;
+        return String(q.Disciplina) === disciplina;
+      });
+    }
+    if (onlyUnanswered) {
+      const statusMap = getLatestLogStatusMap();
+      const unanswered = pool.filter(q => !(String(q.ID_Questao) in statusMap));
+      if (unanswered.length > 0) pool = unanswered;
+    }
+    if (limit > 0 && pool.length > limit) {
+      pool = pool.slice(0, limit);
+    }
+
+    if (!pool.length) {
+      alert("Nenhuma questão encontrada para este filtro no banco atual. Importe a prova em PDF ou escolha outro eixo.");
+      currentStudyTab = "simulados";
+      simSubView = "dashboard";
+      switchStudyTab("simulados");
+      return;
+    }
+
+    simActiveQuestions = pool;
+    simUserAnswers = {};
+    simSubmitted = false;
+    simStartTimestamp = Date.now();
+    simSubView = "resolver";
+    currentStudyTab = "simulados";
+    ["ciclo", "simulados", "edital", "provas", "stats"].forEach(t => {
+      const el = document.getElementById(`st-tab-${t}`);
+      if (el) el.className = "tab" + (t === "simulados" ? " active-study" : "");
+    });
+    if (!studyRunning) toggleStudyTimer();
+    renderStudyContent();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function launchCycleDayTraining(diaNum) {
+    // Mapeia o dia do Ciclo Semanal para o eixo correspondente da SP-Águas
+    const dayMap = {
+      1: { disciplina: "Engenharia de Dados e SQL", limit: 15 },
+      2: { disciplina: "Ciência de Dados e Python", limit: 15 },
+      4: { disciplina: "Estatística Aplicada", limit: 15 },
+      5: { disciplina: "Direito Administrativo e Ética", limit: 15 },
+      6: { disciplina: "TODAS", limit: 30 } // Sábado: simulado misto de 30 questões
+    };
+    const cfg = dayMap[diaNum] || { disciplina: "TODAS", limit: 15 };
+    launchFilteredSimulado({
+      simulado: "TODOS",
+      disciplina: cfg.disciplina,
+      onlyUnanswered: true,
+      limit: cfg.limit
+    });
+  }
+
+  function onSimCadernoChange(newSimulado) {
+    simFilterSimulado = newSimulado;
+    const pool = newSimulado === "TODOS"
+      ? bancoQuestoes
+      : bancoQuestoes.filter(q => String(q.Simulado) === newSimulado);
+
+    const validDiscs = new Set(pool.map(q => getQuestionAxisLabel(q)).filter(Boolean));
+    if (simFilterDisciplina !== "TODAS" && !validDiscs.has(simFilterDisciplina)) {
+      simFilterDisciplina = "TODAS";
+    }
+    renderStudyContent();
+  }
+
   // ==================== MÓDULO SIMULADOS & PAINEL DE ERROS ====================
   function openEditalImportModal() {
     if (!syncUrlStudy) {
@@ -1532,7 +1755,7 @@
         pool = pool.filter(q => String(q.Simulado) === simFilterSimulado);
       }
       if (simFilterDisciplina !== "TODAS") {
-        pool = pool.filter(q => String(q.Disciplina) === simFilterDisciplina);
+        pool = pool.filter(q => getQuestionAxisLabel(q) === simFilterDisciplina);
       }
     }
 
@@ -1751,7 +1974,19 @@
     }
 
     const simuladosUnicos = Array.from(new Set(bancoQuestoes.map(q => q.Simulado).filter(Boolean)));
-    const disciplinasUnicas = Array.from(new Set(bancoQuestoes.map(q => q.Disciplina).filter(Boolean)));
+    const poolForDropdown = simFilterSimulado === "TODOS"
+      ? bancoQuestoes
+      : bancoQuestoes.filter(q => String(q.Simulado) === simFilterSimulado);
+
+    const discCountMap = {};
+    poolForDropdown.forEach(q => {
+      const label = getQuestionAxisLabel(q);
+      if (label) discCountMap[label] = (discCountMap[label] || 0) + 1;
+    });
+    const disciplinasUnicas = Object.keys(discCountMap);
+    if (simFilterDisciplina !== "TODAS" && !discCountMap[simFilterDisciplina]) {
+      simFilterDisciplina = "TODAS";
+    }
     const unresolvedErrCount = getUnresolvedErrorQuestionIds().size;
 
     const logsHoje = filterLogsByDays(1);
@@ -1811,16 +2046,19 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
           <div class="field" style="margin:0;">
             <label>Caderno / Prova</label>
-            <select onchange="simFilterSimulado=this.value">
+            <select onchange="onSimCadernoChange(this.value)">
               <option value="TODOS" ${simFilterSimulado==='TODOS'?'selected':''}>Todos os cadernos (${bancoQuestoes.length}q)</option>
-              ${simuladosUnicos.map(s => `<option value="${s}" ${simFilterSimulado===s?'selected':''}>${s}</option>`).join("")}
+              ${simuladosUnicos.map(s => {
+                const cnt = bancoQuestoes.filter(q => String(q.Simulado) === s).length;
+                return `<option value="${s}" ${simFilterSimulado===s?'selected':''}>${s} (${cnt}q)</option>`;
+              }).join("")}
             </select>
           </div>
           <div class="field" style="margin:0;">
-            <label>Filtrar Disciplina</label>
+            <label>${simFilterSimulado==='TODOS' ? 'Eixo SP-Águas / Matéria' : 'Disciplina deste Caderno'}</label>
             <select onchange="simFilterDisciplina=this.value">
-              <option value="TODAS" ${simFilterDisciplina==='TODAS'?'selected':''}>Todas as disciplinas</option>
-              ${disciplinasUnicas.map(d => `<option value="${d}" ${simFilterDisciplina===d?'selected':''}>${d}</option>`).join("")}
+              <option value="TODAS" ${simFilterDisciplina==='TODAS'?'selected':''}>Todas (${poolForDropdown.length}q)</option>
+              ${disciplinasUnicas.map(d => `<option value="${d}" ${simFilterDisciplina===d?'selected':''}>${d} (${discCountMap[d]}q)</option>`).join("")}
             </select>
           </div>
         </div>
@@ -2043,8 +2281,11 @@
             </div>
 
             <div class="study-block-box">
-              <div class="study-block-label" style="color:var(--warning);">🍽️ Turno 1: Almoço (45m – 1h)</div>
-              <div style="font-size:0.86rem;">${c.turnoAlmoco}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <div class="study-block-label" style="color:var(--warning); margin:0;">🍽️ Turno 1: Almoço (45m – 1h)</div>
+                ${!isFolga ? `<button class="btn btn-sm btn-primary" onclick="launchCycleDayTraining(${c.diaNum})">🎯 Treinar Questões do Dia</button>` : ''}
+              </div>
+              <div style="font-size:0.86rem; margin-top:4px;">${c.turnoAlmoco}</div>
             </div>
 
             <div class="study-block-box">
@@ -2081,6 +2322,8 @@
 
         ${filtered.map(item => {
           const realIdx = studyEdital.findIndex(x => x.id === item.id);
+          const axStats = getStatsForSPAguasAxis(item.disciplina);
+          const pillCls = axStats.pct === null ? '' : (axStats.pct >= 75 ? 'pill-good' : (axStats.pct >= 60 ? 'pill-warn' : 'pill-bad'));
           return `
             <div class="ex-card ${item.status === 'Concluído' ? 'completed' : ''}">
               <div class="ex-header">
@@ -2101,6 +2344,14 @@
               <div class="ex-meta">${item.topicos}</div>
               <div style="font-size:0.78rem; color:var(--accent); margin-top:6px;">📚 ${item.referencia}</div>
               <div style="font-size:0.78rem; color:var(--warning); margin-top:3px;">🎯 Meta: ${item.metaPratica}</div>
+              <div class="conn-bar">
+                <div class="conn-metrics">
+                  <span>📦 Banco: <strong>${axStats.totalBank}q</strong></span>
+                  <span>✍️ Feitas: <strong>${axStats.answeredUnique}</strong></span>
+                  ${axStats.pct !== null ? `<span class="${pillCls}">${axStats.pct}% acerto</span>` : ''}
+                </div>
+                ${axStats.totalBank > 0 ? `<button class="btn btn-sm btn-accent" onclick="launchFilteredSimulado({ simulado: 'TODOS', disciplina: '${item.disciplina.replace(/'/g, "\'")}', onlyUnanswered: true, limit: 15 })">▶ Praticar Eixo</button>` : ''}
+              </div>
             </div>
           `;
         }).join("")}
@@ -2111,26 +2362,40 @@
 
     if (currentStudyTab === "provas") {
       box.innerHTML = `
-        ${studyProvas.map((p, idx) => `
-          <div class="ex-card ${p.status === 'Resolvida' ? 'completed' : ''}">
-            <div class="ex-header">
-              <div>
-                <div style="font-weight:800; font-size:1rem;">${p.concurso}</div>
-                <div style="font-size:0.78rem; color:var(--accent); margin-top:2px;">${p.cargo}</div>
+        ${studyProvas.map((p, idx) => {
+          const pStats = getStatsForProvaCard(p);
+          const pillCls = pStats.pct === null ? '' : (pStats.pct >= 75 ? 'pill-good' : (pStats.pct >= 60 ? 'pill-warn' : 'pill-bad'));
+          return `
+            <div class="ex-card ${p.status === 'Resolvida' ? 'completed' : ''}">
+              <div class="ex-header">
+                <div>
+                  <div style="font-weight:800; font-size:1rem;">${p.concurso}</div>
+                  <div style="font-size:0.78rem; color:var(--accent); margin-top:2px;">${p.cargo}</div>
+                </div>
+                <select class="status-select status-${p.status}" onchange="updateProvaStatus(${idx}, this.value)">
+                  <option value="Pendente" ${p.status==='Pendente'?'selected':''}>Pendente</option>
+                  <option value="Baixada" ${p.status==='Baixada'?'selected':''}>Baixada</option>
+                  <option value="Resolvida" ${p.status==='Resolvida'?'selected':''}>Resolvida</option>
+                </select>
               </div>
-              <select class="status-select status-${p.status}" onchange="updateProvaStatus(${idx}, this.value)">
-                <option value="Pendente" ${p.status==='Pendente'?'selected':''}>Pendente</option>
-                <option value="Baixada" ${p.status==='Baixada'?'selected':''}>Baixada</option>
-                <option value="Resolvida" ${p.status==='Resolvida'?'selected':''}>Resolvida</option>
-              </select>
+              <div class="ex-meta">${p.descricao}</div>
+              <div class="conn-bar">
+                <div class="conn-metrics">
+                  ${pStats.totalBank > 0
+                    ? `<span class="pill-good">✓ ${pStats.totalBank}q no banco</span><span>Resolvidas: <strong>${pStats.answered}/${pStats.totalBank}</strong></span>${pStats.pct !== null ? `<span class="${pillCls}">${pStats.pct}% acerto</span>` : ''}`
+                    : `<span class="pill-warn">⚠ Ainda não importada</span>`}
+                </div>
+                ${pStats.totalBank > 0
+                  ? `<button class="btn btn-sm btn-primary" onclick="launchFilteredSimulado({ simulado: '${pStats.simName.replace(/'/g, "\'")}', disciplina: 'TODAS', onlyUnanswered: true })">▶ Treinar Caderno</button>`
+                  : `<button class="btn btn-sm btn-outline" onclick="openPdfImportModal()">+ Importar PDF</button>`}
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                <a href="${p.url}" target="_blank" class="btn btn-sm btn-accent">Abrir Página FGV ↗</a>
+                <button class="btn btn-sm btn-outline" style="color:var(--danger);" onclick="deleteProvaItem(${idx})">Remover</button>
+              </div>
             </div>
-            <div class="ex-meta">${p.descricao}</div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
-              <a href="${p.url}" target="_blank" class="btn btn-sm btn-accent">Abrir Página FGV ↗</a>
-              <button class="btn btn-sm btn-outline" style="color:var(--danger);" onclick="deleteProvaItem(${idx})">Remover</button>
-            </div>
-          </div>
-        `).join("")}
+          `;
+        }).join("")}
         <button class="btn btn-outline" style="width:100%;" onclick="openProvaModal()">+ Adicionar Prova / Link FGV</button>
       `;
     }
@@ -2187,6 +2452,42 @@
 
         <div class="chart-wrap">
           <canvas id="studyChart"></canvas>
+        </div>
+
+        <!-- Radar de Prioridade SP-Águas (Cruzamento Acerto x Questões x Horas) -->
+        <div class="box-panel" style="margin-bottom:0;">
+          <strong style="font-size:0.92rem; display:block; margin-bottom:4px;">🧭 Radar de Prioridade SP-Águas</strong>
+          <div style="font-size:0.74rem; color:var(--muted); margin-bottom:10px;">Cruzamento automático entre questões disponíveis no banco, taxa de acerto e horas estudadas por eixo</div>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            ${studyEdital.filter(e => e.bloco !== "Prova Discursiva (Tarde)").map(e => {
+              const st = getStatsForSPAguasAxis(e.disciplina);
+              const mins = validLogs.filter(h => String(h.disciplina || "").toLowerCase() === e.disciplina.toLowerCase())
+                .reduce((acc, h) => acc + (Number(h.minutos) || 0), 0);
+              const hrs = (mins / 60).toFixed(1);
+              let badge = `<span class="pill-warn">Sem questões feitas</span>`;
+              if (st.pct !== null) {
+                badge = st.pct >= 75
+                  ? `<span class="pill-good">${st.pct}% acerto (${st.rightUnique}/${st.answeredUnique})</span>`
+                  : (st.pct >= 60
+                    ? `<span class="pill-warn">${st.pct}% acerto (${st.rightUnique}/${st.answeredUnique})</span>`
+                    : `<span class="pill-bad">${st.pct}% acerto — Priorizar!</span>`);
+              }
+              return `
+                <div class="radar-item">
+                  <div style="flex:1; min-width:190px;">
+                    <strong style="font-size:0.84rem;">${e.disciplina}</strong>
+                    <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">
+                      ⏱ ${hrs}h estudadas • 📦 ${st.totalBank}q no banco
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    ${badge}
+                    ${st.totalBank > 0 ? `<button class="btn btn-sm btn-outline" onclick="launchFilteredSimulado({ simulado: 'TODOS', disciplina: '${e.disciplina.replace(/'/g, "\'")}', onlyUnanswered: true, limit: 10 })">Treinar</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
         </div>
 
         <div style="font-weight:700; font-size:0.9rem;">Histórico de Sessões ${startISO ? `(desde ${formatBRDate(startISO)})` : ""}</div>
